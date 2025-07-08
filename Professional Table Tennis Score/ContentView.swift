@@ -16,11 +16,13 @@ struct ScoreboardView: View {
         UIDevice.current.userInterfaceIdiom == .pad
     }
     
-    @State private var player1score = 0
-    @State private var player2score = 0
-    @State private var player1set = 0
-    @State private var player2set = 0
+    // These are now @Binding as they are owned by ContentView
+    @Binding var player1score: Int
+    @Binding var player2score: Int
+    @Binding var player1set: Int
+    @Binding var player2set: Int
     @Binding var setScores:Array<Array<Int>>
+    
     @State private var showEndSetAlert = false
     @State private var pendingWinner: Int? = nil
     
@@ -178,6 +180,13 @@ struct ScoreboardView: View {
 
 struct GameResults: View {
     @Binding var setScores: Array<Array<Int>>
+    // Add bindings for the scores and sets to reset them
+    @Binding var player1score: Int
+    @Binding var player2score: Int
+    @Binding var player1set: Int
+    @Binding var player2set: Int
+    
+    @State private var showResetAlert = false // State for the new reset alert
     
     var isPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
@@ -193,7 +202,9 @@ struct GameResults: View {
         
         ZStack {
             Color.gray.ignoresSafeArea() // Ensure the background color fills the safe area
-            VStack { // Use VStack to display lines vertically
+            
+            // Main content VStack
+            VStack {
                 Text("Game Results")
                     .font(.largeTitle)
                     .foregroundColor(.white)
@@ -235,6 +246,8 @@ struct GameResults: View {
                                 // Apply background and cornerRadius ONLY if P1 is the winner
                                 .background(player1Score > player2Score ? Color.pink.opacity(0.2) : Color.clear)
                                 .cornerRadius(player1Score > player2Score ? 12 : 0)
+                                .lineLimit(1) // Ensures text stays on one line
+                                .minimumScaleFactor(0.01) // Allows text to shrink to 1% of its original size
                             
                             Text("\(player2Score)")
                                 .font(.title2)
@@ -245,6 +258,8 @@ struct GameResults: View {
                                 // Apply background and cornerRadius ONLY if P2 is the winner
                                 .background(player2Score > player1Score ? Color.red.opacity(0.2) : Color.clear)
                                 .cornerRadius(player2Score > player1Score ? 12 : 0)
+                                .lineLimit(1) // Ensures text stays on one line
+                                .minimumScaleFactor(0.01) // Allows text to shrink to 1% of its original size
                         }
                         .padding(.horizontal)
                         .padding(.vertical, isPad ? 2 : -5) // Reduced vertical padding for compactness
@@ -252,6 +267,31 @@ struct GameResults: View {
                 }
             }
             .padding() // Add overall padding to the VStack content
+            
+            // Reset button as an overlay, positioned at bottomLeading
+            Button("Reset All") {
+                showResetAlert = true
+            }
+            .font(.title2)
+            .foregroundColor(.white)
+            .padding()
+            .background(Color.red) // Red background
+            .cornerRadius(10)
+            .alert("Reset Game?", isPresented: $showResetAlert) {
+                Button("Cancel", role: .cancel) { }
+                Button("Reset", role: .destructive) {
+                    // Reset all scores and sets
+                    player1score = 0
+                    player2score = 0
+                    player1set = 0
+                    player2set = 0
+                    setScores = [] // Clear all recorded sets
+                }
+            } message: {
+                Text("Are you sure you want to reset all scores and sets?")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading) // Position in bottom-left
+            .padding(20) // Add padding from the edges of the screen
         }
     }
 }
@@ -269,13 +309,21 @@ struct RightPage: View {
 
 struct ContentView: View {
     @State private var selectedTab = 1
+    
+    // Moved @State variables here to be global
+    @State private var player1score = 0
+    @State private var player2score = 0
+    @State private var player1set = 0
+    @State private var player2set = 0
     @State private var setScores:Array<Array<Int>> = []
     
     var body: some View {
         TabView(selection: $selectedTab) {
-            GameResults(setScores: $setScores)
+            // Pass all necessary bindings to GameResults
+            GameResults(setScores: $setScores, player1score: $player1score, player2score: $player2score, player1set: $player1set, player2set: $player2set)
                 .tag(0)
-            ScoreboardView(setScores: $setScores)
+            // Pass all necessary bindings to ScoreboardView
+            ScoreboardView(player1score: $player1score, player2score: $player2score, player1set: $player1set, player2set: $player2set, setScores: $setScores)
                 .tag(1)
             RightPage()
                 .tag(2)
