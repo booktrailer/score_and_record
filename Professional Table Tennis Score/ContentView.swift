@@ -11,57 +11,81 @@ func checkWinner(player1score: Int, player2score: Int) -> Int {
     }
 }
 
-struct ContentView: View {
-    // check screen code
+struct ScoreboardView: View {
     var isPad: Bool {
-            UIDevice.current.userInterfaceIdiom == .pad
+        UIDevice.current.userInterfaceIdiom == .pad
     }
-    
     
     @State private var player1score = 0
     @State private var player2score = 0
     @State private var player1set = 0
     @State private var player2set = 0
-
+    @Binding var setScores:Array<Array<Int>>
     @State private var showEndSetAlert = false
     @State private var pendingWinner: Int? = nil
-
+    
     var body: some View {
         // screen size
         let screenSize = UIScreen.main.bounds
-        let devWidth = max(screenSize.width, screenSize.height) // width = 844 on 14 pro
-        let devHeight = min(screenSize.width, screenSize.height)// height = 390 on 14 pro
+        let devWidth = max(screenSize.width, screenSize.height)
+        let devHeight = min(screenSize.width, screenSize.height)
         
         let deviceWidth = isPad ? devWidth * 1.2 : devWidth
         let deviceHeight = isPad ? devHeight * 1.2 : devHeight
         let fontConstant = isPad ? 1.1 : 1.0
-            
         
         ZStack {
-            Color(red: 20/255, green: 25/255, blue: 45/255) // dark blue background
-                .ignoresSafeArea() // fills entire screen
-            // for background color
+            Color(red: 20/255, green: 25/255, blue: 45/255)
+                .ignoresSafeArea() // Ensure the background color fills the safe area
             
-            VStack(spacing: deviceHeight*0.05) {
-                HStack(spacing: deviceWidth*0.01) {
+            VStack(spacing: deviceHeight * 0.05) {
+                HStack(spacing: deviceWidth * 0.01) {
                     Text("\(player1set)")
-                        .padding(.horizontal, deviceWidth*0.023)
-                        .padding(.vertical, deviceHeight*0.026)
+                        .padding(.horizontal, deviceWidth * 0.023)
+                        .padding(.vertical, deviceHeight * 0.026)
                         .background(Color.pink.opacity(0.2))
                         .cornerRadius(12)
                         .foregroundColor(.white)
                     
                     Text("\(player2set)")
-                        .padding(.horizontal, deviceWidth*0.023)
-                        .padding(.vertical, deviceHeight*0.026)
+                        .padding(.horizontal, deviceWidth * 0.023)
+                        .padding(.vertical, deviceHeight * 0.026)
                         .background(Color.red.opacity(0.2))
                         .cornerRadius(12)
                         .foregroundColor(.white)
                 }
-                .font(.title)
+                .font(isPad ? .system(size: 0.057 * deviceWidth * fontConstant) : .largeTitle)
                 
                 // points
-                HStack(spacing: 0.036*deviceWidth) {
+                HStack(spacing: 0.036 * deviceWidth) {
+                    // Minus button for Player 1
+                    Button {
+                        if player1score > 0 {
+                            player1score -= 1
+                            let result = checkWinner(player1score: player1score, player2score: player2score)
+                            if result != 0 {
+                                pendingWinner = result
+                                showEndSetAlert = true
+                            }
+                        }
+                    } label: {
+                        // Changed label to em dash
+                        Text("—")
+                            // Adjusted font size for visibility in a circle
+                            .font(.system(size: 0.04 * deviceWidth * fontConstant, weight: .bold))
+                            // Fixed frame for circular shape
+                            .frame(width: 0.08 * deviceWidth, height: 0.08 * deviceWidth)
+                            // Set background to bright red
+                            .background(Color.red)
+                            // Set text color to white for contrast
+                            .foregroundColor(.white)
+                            // Clip to a circular shape
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .tint(.clear)
+
+                    // Player 1 Score Button - Height adjusted to make it longer on iPad only
                     Button {
                         player1score += 1
                         let result = checkWinner(player1score: player1score, player2score: player2score)
@@ -71,12 +95,15 @@ struct ContentView: View {
                         }
                     } label: {
                         Text("\(player1score)")
-                            .font(.system(size: 0.237*deviceWidth*fontConstant))
-                            .frame(width: 0.3*deviceWidth)
+                            .font(isPad ? .system(size: 0.2 * deviceWidth * fontConstant) : .system(size: 0.237 * deviceWidth * fontConstant))
+                            .lineLimit(1) // Ensures text stays on one line
+                            .minimumScaleFactor(0.01) // Allows text to shrink to 1% of its original size
+                            .frame(width: isPad ? 0.25*deviceWidth : 0.3 * deviceWidth, height: isPad ? 0.5 * deviceHeight : 0.65 * deviceHeight) // Conditional height
                     }
                     .tint(.pink)
                     .buttonStyle(.borderedProminent)
                     
+                    // Player 2 Score Button - Height adjusted to make it longer on iPad only
                     Button {
                         player2score += 1
                         let result = checkWinner(player1score: player1score, player2score: player2score)
@@ -86,25 +113,42 @@ struct ContentView: View {
                         }
                     } label: {
                         Text("\(player2score)")
-                            .font(.system(size: 0.237*deviceWidth*fontConstant))
-                            .frame(width: 0.3*deviceWidth)
+                            .font(isPad ? .system(size: 0.2 * deviceWidth * fontConstant) : .system(size: 0.237 * deviceWidth * fontConstant))
+                            .lineLimit(1) // Ensures text stays on one line
+                            .minimumScaleFactor(0.01) // Allows text to shrink to 1% of its original size
+                            .frame(width: isPad ? 0.25*deviceWidth : 0.3 * deviceWidth, height: isPad ? 0.5 * deviceHeight : 0.65 * deviceHeight) // Conditional height
                     }
                     .tint(.red)
                     .buttonStyle(.borderedProminent)
+
+                    // Minus button for Player 2
+                    Button {
+                        if player2score > 0 {
+                            player2score -= 1
+                            let result = checkWinner(player1score: player1score, player2score: player2score)
+                            if result != 0 {
+                                pendingWinner = result
+                                showEndSetAlert = true
+                            }
+                        }
+                    } label: {
+                        // Changed label to em dash
+                        Text("—")
+                            // Adjusted font size for visibility in a circle
+                            .font(.system(size: 0.04 * deviceWidth * fontConstant, weight: .bold))
+                            // Fixed frame for circular shape
+                            .frame(width: 0.08 * deviceWidth, height: 0.08 * deviceWidth)
+                            // Set background to bright red
+                            .background(Color.red)
+                            // Set text color to white for contrast
+                            .foregroundColor(.white)
+                            // Clip to a circular shape
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .tint(.clear)
                 }
-                
-                // reset all
-                Button("Reset") {
-                    player1score = 0
-                    player2score = 0
-                    player1set = 0
-                    player2set = 0
-                }
-                .font(.system(size: 0.024*deviceWidth*fontConstant))
-                .tint(.blue)
-                .buttonStyle(.bordered)
             }
-            // alert stuff (i dont understand it)
             .alert("End set?", isPresented: $showEndSetAlert, actions: {
                 Button("Cancel", role: .cancel) {
                     if pendingWinner == 1 {
@@ -120,6 +164,7 @@ struct ContentView: View {
                     } else if pendingWinner == 2 {
                         player2set += 1
                     }
+                    setScores.append([player1score,player2score])
                     player1score = 0
                     player2score = 0
                     pendingWinner = nil
@@ -128,6 +173,115 @@ struct ContentView: View {
                 Text("Are you sure you want to end the set?")
             })
         }
+    }
+}
+
+struct GameResults: View {
+    @Binding var setScores: Array<Array<Int>>
+    
+    var isPad: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad
+    }
+    
+    var body: some View {
+        // screen size
+        let screenSize = UIScreen.main.bounds
+        let devWidth = max(screenSize.width, screenSize.height)
+        let devHeight = min(screenSize.width, screenSize.height)
+        let deviceWidth = isPad ? devWidth * 1.2 : devWidth
+        let deviceHeight = isPad ? devHeight * 1.2 : devHeight
         
+        ZStack {
+            Color.gray.ignoresSafeArea() // Ensure the background color fills the safe area
+            VStack { // Use VStack to display lines vertically
+                Text("Game Results")
+                    .font(.largeTitle)
+                    .foregroundColor(.white)
+                    .padding(.bottom, deviceHeight*0.025) // Add space below the title
+
+                // Check if setScores is empty and display a message
+                if setScores.isEmpty {
+                    Text("No sets played yet.")
+                        .font(.title2)
+                        .foregroundColor(.white.opacity(0.7))
+                        .padding(.top, deviceHeight*0.025)
+                } else {
+                    // Header for the columns
+                    HStack(spacing: 0.1*deviceWidth) {
+                        Text("P1")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            
+                        Text("P2")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom, 5)
+
+                    // Iterate over setScores to display each set's result in two columns
+                    ForEach(setScores.indices, id: \.self) { index in
+                        let player1Score = setScores[index][0]
+                        let player2Score = setScores[index][1]
+                        
+                        HStack(spacing: 0.05*deviceWidth) {
+                            Text("\(player1Score)")
+                                .font(.title2)
+                                .foregroundColor(.white)
+                                .fontWeight(player1Score > player2Score ? .bold : .regular) // Make P1 score bold if P1 wins the set
+                                .padding(.horizontal, deviceWidth * 0.023) // Added horizontal padding for bubble
+                                .padding(.vertical, deviceHeight * 0.026) // Added vertical padding for bubble
+                                // Apply background and cornerRadius ONLY if P1 is the winner
+                                .background(player1Score > player2Score ? Color.pink.opacity(0.2) : Color.clear)
+                                .cornerRadius(player1Score > player2Score ? 12 : 0)
+                            
+                            Text("\(player2Score)")
+                                .font(.title2)
+                                .foregroundColor(.white)
+                                .fontWeight(player2Score > player1Score ? .bold : .regular) // Make P2 score bold if P2 wins the set
+                                .padding(.horizontal, deviceWidth * 0.023) // Added horizontal padding for bubble
+                                .padding(.vertical, deviceHeight * 0.026) // Added vertical padding for bubble
+                                // Apply background and cornerRadius ONLY if P2 is the winner
+                                .background(player2Score > player1Score ? Color.red.opacity(0.2) : Color.clear)
+                                .cornerRadius(player2Score > player1Score ? 12 : 0)
+                        }
+                        .padding(.horizontal)
+                        .padding(.vertical, isPad ? 2 : -5) // Reduced vertical padding for compactness
+                    }
+                }
+            }
+            .padding() // Add overall padding to the VStack content
+        }
+    }
+}
+
+struct RightPage: View {
+    var body: some View {
+        ZStack {
+            Color.blue.ignoresSafeArea() // Ensure the background color fills the safe area
+            Text("Hello World Right")
+                .font(.largeTitle)
+                .foregroundColor(.white)
+        }
+    }
+}
+
+struct ContentView: View {
+    @State private var selectedTab = 1
+    @State private var setScores:Array<Array<Int>> = []
+    
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            GameResults(setScores: $setScores)
+                .tag(0)
+            ScoreboardView(setScores: $setScores)
+                .tag(1)
+            RightPage()
+                .tag(2)
+        }
+        .tabViewStyle(.page)
+        .indexViewStyle(.page(backgroundDisplayMode: .never)) // This hides the three dots
+        .ignoresSafeArea() // This is the key to making the TabView itself fill the entire screen
     }
 }
