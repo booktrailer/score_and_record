@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AVFoundation // Import AVFoundation for camera functionality
 
 func checkWinner(player1score: Int, player2score: Int) -> Int {
     if player1score >= 11 && player1score - player2score >= 2 {
@@ -296,13 +297,183 @@ struct GameResults: View {
     }
 }
 
-struct RightPage: View {
+// MARK: - CameraPreviewView (Helper for UIViewRepresentable)
+struct CameraPreviewView: UIViewRepresentable {
+    // Session is now non-optional, ensuring it's always provided
+    let session: AVCaptureSession
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        let previewLayer = AVCaptureVideoPreviewLayer(session: session) // Use the provided session
+        previewLayer.videoGravity = .resizeAspectFill
+        view.layer.addSublayer(previewLayer)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        // Ensure the preview layer's frame updates with the UIView's bounds
+        if let layer = uiView.layer.sublayers?.first(where: { $0 is AVCaptureVideoPreviewLayer }) as? AVCaptureVideoPreviewLayer {
+            layer.frame = uiView.bounds
+        }
+    }
+}
+
+// MARK: - VideoRecorderView (Main Camera View)
+struct VideoRecorderView: View {
+    @State private var session: AVCaptureSession? // Optional during setup, then becomes non-nil
+    @State private var movieOutput: AVCaptureMovieFileOutput?
+    @State private var isRecording = false
+    @State private var showingPermissionAlert = false
+    @State private var permissionGranted = false
+    @State private var recordedVideoURL: URL?
+
     var body: some View {
         ZStack {
-            Color.blue.ignoresSafeArea() // Ensure the background color fills the safe area
-            Text("Hello World Right")
-                .font(.largeTitle)
-                .foregroundColor(.white)
+            // Camera Preview
+            if permissionGranted, let session = session { // Only show preview if session is ready
+                CameraPreviewView(session: session)
+                    .edgesIgnoringSafeArea(.all)
+            } else {
+                Text("Camera access denied. Please enable it in Settings.")
+                    .foregroundColor(.white)
+            }
+
+            VStack {
+                Spacer()
+
+                HStack {
+                    Spacer()
+
+                    Button(action: {
+                        if isRecording {
+                            stopRecording()
+                        } else {
+                            startRecording()
+                        }
+                    }) {
+                        Image(systemName: isRecording ? "stop.circle.fill" : "record.circle.fill")
+                            .resizable()
+                            .frame(width: 70, height: 70)
+                            .foregroundColor(isRecording ? .red : .blue)
+                    }
+                    .padding(.bottom, 30)
+
+                    Spacer()
+                }
+            }
+        }
+        .onAppear {
+            setupCamera()
+        }
+        .onDisappear {
+            session?.stopRunning() // Stop the session when the view disappears
+        }
+        .alert(isPresented: $showingPermissionAlert) {
+            Alert(
+                title: Text("Camera Access Required"),
+                message: Text("Please enable camera access in Settings to use this feature."),
+                primaryButton: .default(Text("Settings"), action: {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }),
+                secondaryButton: .cancel()
+            )
+        }
+    }
+
+    private func setupCamera() {
+        // Request permissions
+        AVCaptureDevice.requestAccess(for: .video) { videoGranted in
+            AVCaptureDevice.requestAccess(for: .audio) { audioGranted in
+                DispatchQueue.main.async {
+                    self.permissionGranted = videoGranted && audioGranted
+                    if !self.permissionGranted {
+                        self.showingPermissionAlert = true
+                        return
+                    }
+
+                    let newSession = AVCaptureSession() // Create session here
+                    self.session = newSession // Assign to state
+
+                    newSession.beginConfiguration()
+
+                    // Add video input
+                    if let videoDevice = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) {
+                        do {
+                            let videoInput = try AVCaptureDeviceInput(device: videoDevice)
+                            if newSession.canAddInput(videoInput) {
+                                newSession.addInput(videoInput)
+                            }
+                        } catch {
+                            print("Could not create video input: \(error)")
+                        }
+                    }
+
+                    // Add audio input
+                    if let audioDevice = AVCaptureDevice.default(for: .audio) {
+                        do {
+                            let audioInput = try AVCaptureDeviceInput(device: audioDevice)
+                            if newSession.canAddInput(audioInput) {
+                                newSession.addInput(audioInput)
+                            }
+                        } catch {
+                            print("Could not create audio input: \(error)")
+                        }
+                    }
+
+                    // Add movie file output
+                    let newMovieOutput = AVCaptureMovieFileOutput() // Create output here
+                    self.movieOutput = newMovieOutput // Assign to state
+                    if newSession.canAddOutput(newMovieOutput) {
+                        newSession.addOutput(newMovieOutput)
+                    }
+
+                    newSession.commitConfiguration()
+                    newSession.startRunning() // Start session after configuration
+                }
+            }
+        }
+    }
+
+    private func startRecording() {
+        guard let movieOutput = movieOutput, let session = session else { return } // Ensure session is also available
+        
+        // Ensure the session is running before starting recording
+        if !session.isRunning {
+            session.startRunning()
+        }
+
+        let outputFileName = NSUUID().uuidString
+        let outputFilePath = (NSTemporaryDirectory() as NSString).appendingPathComponent((outputFileName as NSString).appendingPathExtension("mov")!)
+        let outputURL = URL(fileURLWithPath: outputFilePath)
+
+        movieOutput.startRecording(to: outputURL, recordingDelegate: Coordinator(parent: self))
+        isRecording = true
+    }
+
+    private func stopRecording() {
+        movieOutput?.stopRecording()
+        isRecording = false
+    }
+
+    class Coordinator: NSObject, AVCaptureFileOutputRecordingDelegate {
+        var parent: VideoRecorderView
+
+        init(parent: VideoRecorderView) {
+            self.parent = parent
+        }
+
+        func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: Error?) {
+            if let error = error {
+                print("Error recording movie: \(error.localizedDescription)")
+                return
+            }
+
+            // Save video to Photos library
+            UISaveVideoAtPathToSavedPhotosAlbum(outputFileURL.path, nil, nil, nil)
+            print("Video saved to: \(outputFileURL.path)")
+            parent.recordedVideoURL = outputFileURL
         }
     }
 }
@@ -325,7 +496,7 @@ struct ContentView: View {
             // Pass all necessary bindings to ScoreboardView
             ScoreboardView(player1score: $player1score, player2score: $player2score, player1set: $player1set, player2set: $player2set, setScores: $setScores)
                 .tag(1)
-            RightPage()
+            VideoRecorderView() // RightPage is replaced by VideoRecorderView
                 .tag(2)
         }
         .tabViewStyle(.page)
