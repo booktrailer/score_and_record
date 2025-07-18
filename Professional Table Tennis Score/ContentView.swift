@@ -315,77 +315,96 @@ struct GameResults: View {
     }
 }
 
-// MARK: - Camera Model (Simple working implementation)
+// MARK: - Camera Model
+// This class manages all the camera functionality for recording videos
 class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordingDelegate {
-    @Published var isRecording = false
-    @Published var showAlert = false
-    @Published var alertMessage = ""
+    // UI state variables that SwiftUI can observe and react to
+    @Published var isRecording = false    // Shows red/blue recording indicator
+    @Published var showAlert = false      // Shows error alerts to user
+    @Published var alertMessage = ""      // The actual error message text
+    
+    // Core camera components
+    var session = AVCaptureSession()                    // Main camera session - coordinates everything
+    var movieOutput = AVCaptureMovieFileOutput()       // Handles saving video files
+    var previewLayer: AVCaptureVideoPreviewLayer!      // Shows live camera feed on screen
+    
+    // Score tracking - these get updated from the main app when scores change
+    @Published var player1Score = 0
+    @Published var player2Score = 0
+    @Published var player1Set = 0
+    @Published var player2Set = 0
 
-    var session = AVCaptureSession()
-    var movieOutput = AVCaptureMovieFileOutput()
-    var previewLayer: AVCaptureVideoPreviewLayer!
-
+    // STEP 1: Check if we have permission to use camera, ask if needed
     func checkPermissionsAndSetup() {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
+            // User already said yes, go ahead and set up camera
             setupSession()
         case .notDetermined:
+            // User hasn't been asked yet, so ask them
             AVCaptureDevice.requestAccess(for: .video) { granted in
                 if granted {
                     self.setupSession()
                 }
             }
         default:
+            // User said no or restricted, show error
             self.alertMessage = "Camera access was denied."
             self.showAlert = true
         }
     }
 
+    // STEP 2: Set up the actual camera session
     func setupSession() {
-        session.beginConfiguration()
+        session.beginConfiguration()  // Start configuring the session
 
-        // Setting up the video input (camera)
+        // Connect the back camera for video input
         guard let videoDevice = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
               let videoInput = try? AVCaptureDeviceInput(device: videoDevice) else {
+            // If we can't get the camera, show error and stop
             alertMessage = "Unable to access back camera."
             showAlert = true
             session.commitConfiguration()
             return
         }
+        // Add the camera to our session if possible
         if session.canAddInput(videoInput) {
             session.addInput(videoInput)
         }
 
-        // Setting up the audio input (microphone)
+        // Connect the microphone for audio input
         guard let audioDevice = AVCaptureDevice.default(for: .audio),
               let audioInput = try? AVCaptureDeviceInput(device: audioDevice) else {
+            // If we can't get the microphone, show error and stop
             alertMessage = "Unable to access microphone."
             showAlert = true
             session.commitConfiguration()
             return
         }
+        // Add the microphone to our session if possible
         if session.canAddInput(audioInput) {
             session.addInput(audioInput)
         }
 
-        // Setting up the video file output
+        // Set up the output - this is what saves the video file
         if session.canAddOutput(movieOutput) {
             session.addOutput(movieOutput)
         }
 
-        session.commitConfiguration()
+        session.commitConfiguration()  // Finish configuring the session
 
-        // Set preview layer orientation after session is configured
+        // Fix the orientation of the preview (what you see on screen)
         DispatchQueue.main.async {
             self.updatePreviewOrientation()
         }
 
-        // Start the session on a background thread to avoid blocking the UI
+        // Start the camera running in the background (don't block the UI)
         DispatchQueue.global(qos: .background).async {
             self.session.startRunning()
         }
     }
     
+    // Fix the orientation so the preview doesn't look sideways
     func updatePreviewOrientation() {
         guard let previewLayer = previewLayer else { return }
         
@@ -394,24 +413,30 @@ class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordingDeleg
                 let currentOrientation = UIDevice.current.orientation
                 switch currentOrientation {
                 case .landscapeLeft:
+                    // Device tilted left, so correct by rotating right
                     connection.videoOrientation = .landscapeRight
                 case .landscapeRight:
+                    // Device tilted right, so correct by rotating left
                     connection.videoOrientation = .landscapeLeft
                 default:
-                    // Default to landscapeRight if we can't determine orientation
+                    // Default to landscape right for table tennis
                     connection.videoOrientation = .landscapeRight
                 }
             }
         }
     }
 
+    // This gets called when user taps the record button
     func toggleRecording() {
         if movieOutput.isRecording {
+            // Currently recording, so stop
             movieOutput.stopRecording()
         } else {
+            // Not recording, so start
+            // Create a temporary file path for the video
             let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension("mov")
             
-            // Set the correct orientation for recording based on device orientation
+            // Make sure the recorded video has correct orientation
             if let connection = movieOutput.connection(with: .video) {
                 if connection.isVideoOrientationSupported {
                     let currentOrientation = UIDevice.current.orientation
@@ -421,80 +446,181 @@ class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordingDeleg
                     case .landscapeRight:
                         connection.videoOrientation = .landscapeLeft
                     default:
-                        // Default to landscapeRight if we can't determine orientation
                         connection.videoOrientation = .landscapeRight
                     }
                 }
             }
             
+            // Actually start recording to the temp file
+            // This class (self) will be notified when recording finishes
             movieOutput.startRecording(to: tempURL, recordingDelegate: self)
         }
+        
+        // Update the UI to show recording state (red vs blue button)
         DispatchQueue.main.async {
             self.isRecording.toggle()
         }
     }
 
+    // This gets called automatically when recording finishes
+    // (Required by AVCaptureFileOutputRecordingDelegate)
     func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: Error?) {
         if let error = error {
+            // Something went wrong, show error to user
             self.alertMessage = "Error recording video: \(error.localizedDescription)"
             self.showAlert = true
             return
         }
         
+        // Save the video to the user's Photos app
         UISaveVideoAtPathToSavedPhotosAlbum(outputFileURL.path, nil, nil, nil)
     }
 }
 
-// MARK: - Camera Preview (Simple working implementation)
-struct CameraPreview: UIViewRepresentable {
-    @ObservedObject var camera: CameraModel
+// MARK: - Score Overlay View
+// This creates the small scoreboard that appears on top of the camera view
+struct ScoreOverlayView: View {
+    let player1Name: String    // "Player 1"
+    let player2Name: String    // "Player 2"
+    let player1Score: Int      // Current game score for player 1
+    let player2Score: Int      // Current game score for player 2
+    let player1Set: Int        // Sets won by player 1
+    let player2Set: Int        // Sets won by player 2
+    
+    var body: some View {
+        VStack(spacing: 2) {
+            // Player 1 row (pink background)
+            HStack(spacing: 8) {
+                Text(player1Name)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)  // Shrink text if needed
+                
+                Text("\(player1Set)")          // Set score
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                
+                Text("\(player1Score)")        // Game score (biggest)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color.pink.opacity(0.9))   // Pink background for player 1
+            
+            // Player 2 row (red background)
+            HStack(spacing: 8) {
+                Text(player2Name)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                
+                Text("\(player2Set)")          // Set score
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                
+                Text("\(player2Score)")        // Game score (biggest)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color.red.opacity(0.9))    // Red background for player 2
+        }
+        .shadow(color: .black.opacity(0.3), radius: 2, x: 1, y: 1)  // Drop shadow for visibility
+    }
+}
 
+// MARK: - Camera Preview
+// This connects the camera session to the SwiftUI view so you can see the live camera feed
+struct CameraPreview: UIViewRepresentable {
+    @ObservedObject var camera: CameraModel   // Watch for changes in camera state
+
+    // STEP 1: Create the UIView that will show the camera feed
     func makeUIView(context: Context) -> UIView {
         let view = UIView(frame: UIScreen.main.bounds)
 
+        // Create the preview layer that shows live camera feed
         camera.previewLayer = AVCaptureVideoPreviewLayer(session: camera.session)
-        camera.previewLayer.frame = view.frame
-        camera.previewLayer.videoGravity = .resizeAspectFill
-        view.layer.addSublayer(camera.previewLayer)
+        camera.previewLayer.frame = view.frame                    // Fill the whole view
+        camera.previewLayer.videoGravity = .resizeAspectFill      // Crop to fill, don't stretch
+        view.layer.addSublayer(camera.previewLayer)               // Add to the view
         
+        // Start up the camera session
         camera.checkPermissionsAndSetup()
 
         return view
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {}
+    // STEP 2: Update the view when scores change (called automatically by SwiftUI)
+    func updateUIView(_ uiView: UIView, context: Context) {
+        // Remove any existing score overlays (clean slate)
+        uiView.subviews.forEach { $0.removeFromSuperview() }
+        
+        // Create a new score overlay with current scores
+        let overlayView = UIHostingController(rootView: ScoreOverlayView(
+            player1Name: "Player 1",
+            player2Name: "Player 2", 
+            player1Score: camera.player1Score,    // These get updated from main app
+            player2Score: camera.player2Score,
+            player1Set: camera.player1Set,
+            player2Set: camera.player2Set
+        )).view!
+        
+        // Make the overlay transparent and position it
+        overlayView.backgroundColor = .clear
+        overlayView.translatesAutoresizingMaskIntoConstraints = false
+        uiView.addSubview(overlayView)
+        
+        // Pin the overlay to bottom-left corner with some padding
+        NSLayoutConstraint.activate([
+            overlayView.leadingAnchor.constraint(equalTo: uiView.leadingAnchor, constant: 20),
+            overlayView.bottomAnchor.constraint(equalTo: uiView.bottomAnchor, constant: -20)
+        ])
+    }
 }
 
 // MARK: - VideoRecorderView (Main Camera View)
+// This is the complete camera screen that users see
 struct VideoRecorderView: View {
-    @ObservedObject var camera: CameraModel
+    @ObservedObject var camera: CameraModel   // Watch for camera state changes
 
     var body: some View {
         ZStack {
-            // Camera Preview
+            // Background: Live camera feed with score overlay
             CameraPreview(camera: camera)
-                .edgesIgnoringSafeArea(.all)
+                .edgesIgnoringSafeArea(.all)    // Fill entire screen
 
             VStack {
-                Spacer()
+                Spacer()    // Push the record button to bottom
 
                 HStack {
-                    Spacer()
+                    Spacer()    // Center the record button horizontally
 
+                    // Main record/stop button
                     Button(action: {
-                        camera.toggleRecording()
+                        camera.toggleRecording()    // Start or stop recording
                     }) {
                         Image(systemName: camera.isRecording ? "stop.circle.fill" : "record.circle.fill")
                             .resizable()
                             .frame(width: 70, height: 70)
-                            .foregroundColor(camera.isRecording ? .red : .blue)
+                            .foregroundColor(camera.isRecording ? .red : .blue)    // Red when recording
                     }
-                    .padding(.bottom, 30)
+                    .padding(.bottom, 30)    // Some space from bottom edge
 
-                    Spacer()
+                    Spacer()    // Center the record button horizontally
                 }
             }
         }
+        // Show error alerts if camera setup fails
         .alert(isPresented: $camera.showAlert) {
             Alert(
                 title: Text("Camera Error"),
@@ -532,5 +658,17 @@ struct ContentView: View {
         .tabViewStyle(.page)
         .indexViewStyle(.page(backgroundDisplayMode: .never)) // This hides the three dots
         .ignoresSafeArea() // This is the key to making the TabView itself fill the entire screen
+        .onChange(of: player1score) { newValue in
+            sharedCamera.player1Score = newValue
+        }
+        .onChange(of: player2score) { newValue in
+            sharedCamera.player2Score = newValue
+        }
+        .onChange(of: player1set) { newValue in
+            sharedCamera.player1Set = newValue
+        }
+        .onChange(of: player2set) { newValue in
+            sharedCamera.player2Set = newValue
+        }
     }
 }
