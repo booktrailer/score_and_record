@@ -14,6 +14,21 @@ func checkWinner(player1score: Int, player2score: Int) -> Int {
     }
 }
 
+func calculateCurrentServer(player1score: Int, player2score: Int, gameStartingServer: Int) -> Bool {
+    let totalPoints = player1score + player2score
+    
+    if player1score >= 10 && player2score >= 10 {
+        // After 10-10, switch every point
+        let servesFromStart = totalPoints
+        let serverChanges = servesFromStart
+        return gameStartingServer == 1 ? (serverChanges % 2 == 0) : (serverChanges % 2 == 1)
+    } else {
+        // Normal serving: switch every 2 points
+        let serverChanges = totalPoints / 2
+        return gameStartingServer == 1 ? (serverChanges % 2 == 0) : (serverChanges % 2 == 1)
+    }
+}
+
 struct ScoreboardView: View {
     var isPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
@@ -25,6 +40,8 @@ struct ScoreboardView: View {
     @Binding var player1set: Int
     @Binding var player2set: Int
     @Binding var setScores:Array<Array<Int>>
+    @Binding var gameStartingServer: Int
+    @Binding var serverSelected: Bool
     let isRecording: Bool
     
     @State private var showEndSetAlert = false
@@ -45,6 +62,7 @@ struct ScoreboardView: View {
                 .ignoresSafeArea() // Ensure the background color fills the safe area
             
             VStack(spacing: deviceHeight * 0.05) {
+                // Set scores
                 HStack(spacing: deviceWidth * 0.01) {
                     Text("\(player1set)")
                         .padding(.horizontal, deviceWidth * 0.023)
@@ -62,8 +80,10 @@ struct ScoreboardView: View {
                 }
                 .font(isPad ? .system(size: 0.057 * deviceWidth * fontConstant) : .largeTitle)
                 
+                
                 // points
-                HStack(spacing: 0.036 * deviceWidth) {
+                ZStack {
+                    HStack(spacing: 0.036 * deviceWidth) {
                     // Minus button for Player 1
                     Button {
                         if player1score > 0 {
@@ -93,16 +113,21 @@ struct ScoreboardView: View {
 
                     // Player 1 Score Button - Height adjusted to make it longer on iPad only
                     Button {
-                        player1score += 1
-                        let result = checkWinner(player1score: player1score, player2score: player2score)
-                        if result != 0 {
-                            pendingWinner = result
-                            showEndSetAlert = true
+                        if player1score == 0 && player2score == 0 && player1set == 0 && player2set == 0 && !serverSelected {
+                            gameStartingServer = 1
+                            serverSelected = true
+                        } else {
+                            player1score += 1
+                            let result = checkWinner(player1score: player1score, player2score: player2score)
+                            if result != 0 {
+                                pendingWinner = result
+                                showEndSetAlert = true
+                            }
                         }
                     } label: {
-                        Text("\(player1score)")
+                        Text(player1score == 0 && player2score == 0 && player1set == 0 && player2set == 0 && !serverSelected ? "Starting\nServer" : "\(player1score)")
                             .font(isPad ? .system(size: 0.2 * deviceWidth * fontConstant) : .system(size: 0.237 * deviceWidth * fontConstant))
-                            .lineLimit(1) // Ensures text stays on one line
+                            .lineLimit(2) // Allow 2 lines for "Starting Server" text
                             .minimumScaleFactor(0.01) // Allows text to shrink to 1% of its original size
                             .frame(width: isPad ? 0.25*deviceWidth : 0.3 * deviceWidth, height: isPad ? 0.5 * deviceHeight : 0.65 * deviceHeight) // Conditional height
                     }
@@ -111,16 +136,21 @@ struct ScoreboardView: View {
                     
                     // Player 2 Score Button - Height adjusted to make it longer on iPad only
                     Button {
-                        player2score += 1
-                        let result = checkWinner(player1score: player1score, player2score: player2score)
-                        if result != 0 {
-                            pendingWinner = result
-                            showEndSetAlert = true
+                        if player1score == 0 && player2score == 0 && player1set == 0 && player2set == 0 && !serverSelected {
+                            gameStartingServer = 2
+                            serverSelected = true
+                        } else {
+                            player2score += 1
+                            let result = checkWinner(player1score: player1score, player2score: player2score)
+                            if result != 0 {
+                                pendingWinner = result
+                                showEndSetAlert = true
+                            }
                         }
                     } label: {
-                        Text("\(player2score)")
+                        Text(player1score == 0 && player2score == 0 && player1set == 0 && player2set == 0 && !serverSelected ? "Starting\nServer" : "\(player2score)")
                             .font(isPad ? .system(size: 0.2 * deviceWidth * fontConstant) : .system(size: 0.237 * deviceWidth * fontConstant))
-                            .lineLimit(1) // Ensures text stays on one line
+                            .lineLimit(2) // Allow 2 lines for "Starting Server" text
                             .minimumScaleFactor(0.01) // Allows text to shrink to 1% of its original size
                             .frame(width: isPad ? 0.25*deviceWidth : 0.3 * deviceWidth, height: isPad ? 0.5 * deviceHeight : 0.65 * deviceHeight) // Conditional height
                     }
@@ -153,6 +183,36 @@ struct ScoreboardView: View {
                     }
                     .buttonStyle(.plain)
                     .tint(.clear)
+                    }
+                    
+                    // Serving dots overlaid on score buttons
+                    HStack(spacing: 0.036 * deviceWidth) {
+                        Spacer().frame(width: 0.08 * deviceWidth) // Space for minus button
+                        
+                        // Left serving dot (for Player 1)
+                        VStack {
+                            Spacer()
+                            if calculateCurrentServer(player1score: player1score, player2score: player2score, gameStartingServer: gameStartingServer) {
+                                Circle()
+                                    .fill(Color.black)
+                                    .frame(width: 20, height: 20)
+                            }
+                        }
+                        .frame(width: isPad ? 0.25*deviceWidth : 0.3 * deviceWidth, height: isPad ? 0.5 * deviceHeight : 0.65 * deviceHeight)
+                        
+                        // Right serving dot (for Player 2)
+                        VStack {
+                            Spacer()
+                            if !calculateCurrentServer(player1score: player1score, player2score: player2score, gameStartingServer: gameStartingServer) {
+                                Circle()
+                                    .fill(Color.black)
+                                    .frame(width: 20, height: 20)
+                            }
+                        }
+                        .frame(width: isPad ? 0.25*deviceWidth : 0.3 * deviceWidth, height: isPad ? 0.5 * deviceHeight : 0.65 * deviceHeight)
+                        
+                        Spacer().frame(width: 0.08 * deviceWidth) // Space for minus button
+                    }
                 }
             }
             .alert("End set?", isPresented: $showEndSetAlert, actions: {
@@ -173,6 +233,8 @@ struct ScoreboardView: View {
                     setScores.append([player1score,player2score])
                     player1score = 0
                     player2score = 0
+                    // Change starting server for next game
+                    gameStartingServer = gameStartingServer == 1 ? 2 : 1
                     pendingWinner = nil
                 }
             }, message: {
@@ -196,6 +258,8 @@ struct GameResults: View {
     @Binding var player2score: Int
     @Binding var player1set: Int
     @Binding var player2set: Int
+    @Binding var gameStartingServer: Int
+    @Binding var serverSelected: Bool
     let isRecording: Bool
     
     @State private var showResetAlert = false // State for the new reset alert
@@ -298,6 +362,8 @@ struct GameResults: View {
                     player1set = 0
                     player2set = 0
                     setScores = [] // Clear all recorded sets
+                    gameStartingServer = 1 // Reset to player 1 starting
+                    serverSelected = false // Reset server selection
                 }
             } message: {
                 Text("Are you sure you want to reset all scores and sets?")
@@ -322,6 +388,9 @@ class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordingDeleg
     @Published var isRecording = false    // Shows red/blue recording indicator
     @Published var showAlert = false      // Shows error alerts to user
     @Published var alertMessage = ""      // The actual error message text
+    
+    // Callback for when recording stops
+    var onRecordingStop: (() -> Void)?
     
     // Core camera components
     var session = AVCaptureSession()                    // Main camera session - coordinates everything
@@ -474,6 +543,9 @@ class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordingDeleg
         
         // Save the video to the user's Photos app
         UISaveVideoAtPathToSavedPhotosAlbum(outputFileURL.path, nil, nil, nil)
+        
+        // Notify that recording has stopped
+        onRecordingStop?()
     }
 }
 
@@ -640,6 +712,11 @@ struct ContentView: View {
     @State private var player1set = 0
     @State private var player2set = 0
     @State private var setScores:Array<Array<Int>> = []
+    @State private var scoreTimestamps: [(seconds: Int, p1Score: Int, p2Score: Int, p1Sets: Int, p2Sets: Int)] = []
+    @State private var recordingStartTime: Date?
+    @State private var isPlayer1Serving = true
+    @State private var gameStartingServer = 1
+    @State private var serverSelected = false
     
     // Shared camera model to access recording state
     @StateObject private var sharedCamera = CameraModel()
@@ -647,10 +724,10 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             // Pass all necessary bindings to GameResults
-            GameResults(setScores: $setScores, player1score: $player1score, player2score: $player2score, player1set: $player1set, player2set: $player2set, isRecording: sharedCamera.isRecording)
+            GameResults(setScores: $setScores, player1score: $player1score, player2score: $player2score, player1set: $player1set, player2set: $player2set, gameStartingServer: $gameStartingServer, serverSelected: $serverSelected, isRecording: sharedCamera.isRecording)
                 .tag(0)
             // Pass all necessary bindings to ScoreboardView
-            ScoreboardView(player1score: $player1score, player2score: $player2score, player1set: $player1set, player2set: $player2set, setScores: $setScores, isRecording: sharedCamera.isRecording)
+            ScoreboardView(player1score: $player1score, player2score: $player2score, player1set: $player1set, player2set: $player2set, setScores: $setScores, gameStartingServer: $gameStartingServer, serverSelected: $serverSelected, isRecording: sharedCamera.isRecording)
                 .tag(1)
             VideoRecorderView(camera: sharedCamera) // Pass shared camera
                 .tag(2)
@@ -660,15 +737,39 @@ struct ContentView: View {
         .ignoresSafeArea() // This is the key to making the TabView itself fill the entire screen
         .onChange(of: player1score) { newValue in
             sharedCamera.player1Score = newValue
+            if sharedCamera.isRecording, let startTime = recordingStartTime {
+                let seconds = Int(Date().timeIntervalSince(startTime).rounded())
+                scoreTimestamps.append((seconds: seconds, p1Score: newValue, p2Score: player2score, p1Sets: player1set, p2Sets: player2set))
+            }
         }
         .onChange(of: player2score) { newValue in
             sharedCamera.player2Score = newValue
+            if sharedCamera.isRecording, let startTime = recordingStartTime {
+                let seconds = Int(Date().timeIntervalSince(startTime).rounded())
+                scoreTimestamps.append((seconds: seconds, p1Score: player1score, p2Score: newValue, p1Sets: player1set, p2Sets: player2set))
+            }
         }
         .onChange(of: player1set) { newValue in
             sharedCamera.player1Set = newValue
         }
         .onChange(of: player2set) { newValue in
             sharedCamera.player2Set = newValue
+        }
+        .onChange(of: sharedCamera.isRecording) { isRecording in
+            if isRecording {
+                recordingStartTime = Date()
+            }
+        }
+        .onAppear {
+            sharedCamera.onRecordingStop = {
+                print("=== Recording Session Timestamps ===")
+                for (index, entry) in scoreTimestamps.enumerated() {
+                    print("\(index + 1). \(entry.seconds)s - P1: \(entry.p1Score) P2: \(entry.p2Score) Sets: \(entry.p1Sets)-\(entry.p2Sets)")
+                }
+                print("=== End of Timestamps ===")
+                scoreTimestamps.removeAll()
+                recordingStartTime = nil
+            }
         }
     }
 }
