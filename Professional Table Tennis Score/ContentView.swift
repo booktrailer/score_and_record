@@ -1,6 +1,12 @@
-// Swift 5 / iOS 16+
-// Live overlay unchanged size. Export overlay is wider to fit double‑digit scores.
-// Both live & export reserve space for the server dot so widths don’t jump.
+//
+//  ContentView.swift
+//  Professional Table Tennis Score
+//
+//  Created by Brian on 7/24/2025.
+//  Swift 5 / iOS 16+
+//  Live overlay unchanged size. Export overlay is wider and 2× larger to fit double‑digit scores,
+//  placed margin from left = margin from top.
+//
 
 import SwiftUI
 import AVFoundation
@@ -72,6 +78,8 @@ struct ScoreboardView: View {
     @Binding var setScores: [[Int]]
     @Binding var gameStartingServer: Int
     @Binding var serverSelected: Bool
+    @Binding var player1Name: String
+    @Binding var player2Name: String
     let isRecording: Bool
 
     @State private var showEndSetAlert = false
@@ -89,21 +97,55 @@ struct ScoreboardView: View {
             Color(red: 20/255, green: 25/255, blue: 45/255).ignoresSafeArea()
 
             VStack(spacing: deviceHeight * 0.05) {
-                HStack(spacing: deviceWidth * 0.01) {
-                    Text("\(player1set)")
-                        .padding(.horizontal, deviceWidth * 0.023)
-                        .padding(.vertical, deviceHeight * 0.026)
-                        .background(Color.pink.opacity(0.2))
-                        .cornerRadius(12)
-                        .foregroundColor(.white)
-                    Text("\(player2set)")
-                        .padding(.horizontal, deviceWidth * 0.023)
-                        .padding(.vertical, deviceHeight * 0.026)
-                        .background(Color.red.opacity(0.2))
-                        .cornerRadius(12)
-                        .foregroundColor(.white)
+                ZStack {
+                    HStack(spacing: deviceWidth * 0.01) {
+                        Text("\(player1set)")
+                            .padding(.horizontal, deviceWidth * 0.023)
+                            .padding(.vertical, deviceHeight * 0.026)
+                            .background(Color.pink.opacity(0.2))
+                            .cornerRadius(12)
+                            .foregroundColor(.white)
+                        Text("\(player2set)")
+                            .padding(.horizontal, deviceWidth * 0.023)
+                            .padding(.vertical, deviceHeight * 0.026)
+                            .background(Color.red.opacity(0.2))
+                            .cornerRadius(12)
+                            .foregroundColor(.white)
+                    }
+                    .font(isPad ? .system(size: 0.057 * deviceWidth * fontConstant) : .largeTitle)
+                    
+                    HStack(spacing: deviceWidth * 0.2) {
+                        TextField("Player 1", text: $player1Name)
+                            .font(.system(size: isPad ? 0.02 * deviceWidth * fontConstant : 0.025 * deviceWidth * fontConstant, weight: .medium))
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .textFieldStyle(PlainTextFieldStyle())
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .background(Color.white.opacity(0.1))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                            )
+                            .cornerRadius(6)
+                            .frame(maxWidth: deviceWidth * 0.2)
+                        TextField("Player 2", text: $player2Name)
+                            .font(.system(size: isPad ? 0.02 * deviceWidth * fontConstant : 0.025 * deviceWidth * fontConstant, weight: .medium))
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .textFieldStyle(PlainTextFieldStyle())
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .background(Color.white.opacity(0.1))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                            )
+                            .cornerRadius(6)
+                            .frame(maxWidth: deviceWidth * 0.2)
+                    }
+                    .offset(y: deviceHeight * 0.04)
                 }
-                .font(isPad ? .system(size: 0.057 * deviceWidth * fontConstant) : .largeTitle)
 
                 ZStack {
                     HStack(spacing: 0.036 * deviceWidth) {
@@ -113,9 +155,10 @@ struct ScoreboardView: View {
                             Text("—")
                                 .font(.system(size: 0.04 * deviceWidth * fontConstant, weight: .bold))
                                 .frame(width: 0.08 * deviceWidth, height: 0.08 * deviceWidth)
-                                .background(Color.red).foregroundColor(.white)
+                                .background(Color.red)
+                                .foregroundColor(.white)
                                 .clipShape(Circle())
-                        }.buttonStyle(.plain)
+                        }
 
                         Button {
                             if isStartState {
@@ -125,13 +168,16 @@ struct ScoreboardView: View {
                             }
                         } label: {
                             Text(isStartState ? "Starting\nServer" : "\(player1score)")
-                                .font(isPad ? .system(size: 0.2 * deviceWidth * fontConstant)
-                                            : .system(size: 0.237 * deviceWidth * fontConstant))
-                                .lineLimit(2).minimumScaleFactor(0.01)
+                                .font(isPad
+                                    ? .system(size: 0.2 * deviceWidth * fontConstant)
+                                    : .system(size: 0.237 * deviceWidth * fontConstant))
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.01)
                                 .frame(width: isPad ? 0.25*deviceWidth : 0.3*deviceWidth,
                                        height: isPad ? 0.5*deviceHeight : 0.65*deviceHeight)
                         }
-                        .tint(.pink).buttonStyle(.borderedProminent)
+                        .tint(.pink)
+                        .buttonStyle(.borderedProminent)
 
                         Button {
                             if isStartState {
@@ -141,13 +187,16 @@ struct ScoreboardView: View {
                             }
                         } label: {
                             Text(isStartState ? "Starting\nServer" : "\(player2score)")
-                                .font(isPad ? .system(size: 0.2 * deviceWidth * fontConstant)
-                                            : .system(size: 0.237 * deviceWidth * fontConstant))
-                                .lineLimit(2).minimumScaleFactor(0.01)
+                                .font(isPad
+                                    ? .system(size: 0.2 * deviceWidth * fontConstant)
+                                    : .system(size: 0.237 * deviceWidth * fontConstant))
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.01)
                                 .frame(width: isPad ? 0.25*deviceWidth : 0.3*deviceWidth,
                                        height: isPad ? 0.5*deviceHeight : 0.65*deviceHeight)
                         }
-                        .tint(.red).buttonStyle(.borderedProminent)
+                        .tint(.red)
+                        .buttonStyle(.borderedProminent)
 
                         Button {
                             if player2score > 0 { player2score -= 1; checkEnd() }
@@ -155,9 +204,10 @@ struct ScoreboardView: View {
                             Text("—")
                                 .font(.system(size: 0.04 * deviceWidth * fontConstant, weight: .bold))
                                 .frame(width: 0.08 * deviceWidth, height: 0.08 * deviceWidth)
-                                .background(Color.red).foregroundColor(.white)
+                                .background(Color.red)
+                                .foregroundColor(.white)
                                 .clipShape(Circle())
-                        }.buttonStyle(.plain)
+                        }
                     }
 
                     HStack(spacing: 0.036 * deviceWidth) {
@@ -172,21 +222,25 @@ struct ScoreboardView: View {
                     }
                 }
             }
-            .alert("End set?", isPresented: $showEndSetAlert, actions: {
+            .alert("End set?", isPresented: $showEndSetAlert) {
                 Button("Cancel", role: .cancel) {
                     if pendingWinner == 1 { player1score -= 1 }
                     else if pendingWinner == 2 { player2score -= 1 }
                 }
                 Button("End Set", role: .destructive) {
-                    if pendingWinner == 1 { player1set += 1 } else if pendingWinner == 2 { player2set += 1 }
+                    if pendingWinner == 1 { player1set += 1 }
+                    else if pendingWinner == 2 { player2set += 1 }
                     setScores.append([player1score, player2score])
                     player1score = 0; player2score = 0
                     gameStartingServer = (gameStartingServer == 1 ? 2 : 1)
                     pendingWinner = nil
                 }
-            }, message: { Text("Are you sure you want to end the set?") })
+            } message: {
+                Text("Are you sure you want to end the set?")
+            }
 
-            Circle().fill(isRecording ? Color.red : Color.blue)
+            Circle()
+                .fill(isRecording ? Color.red : Color.blue)
                 .frame(width: isRecording ? 20 : 12, height: isRecording ? 20 : 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .padding(20)
@@ -199,8 +253,12 @@ struct ScoreboardView: View {
     private var currentServerIsP1: Bool {
         calculateCurrentServer(player1score: player1score, player2score: player2score, gameStartingServer: gameStartingServer)
     }
-    private var serverDot: some View { Circle().fill(Color.black).frame(width: 20, height: 20) }
-    private var serverDotPlaceholder: some View { Circle().fill(Color.clear).frame(width: 20, height: 20) }
+    private var serverDot: some View {
+        Circle().fill(Color.black).frame(width: 20, height: 20)
+    }
+    private var serverDotPlaceholder: some View {
+        Circle().fill(Color.clear).frame(width: 20, height: 20)
+    }
 
     private func checkEnd() {
         let result = checkWinner(player1score: player1score, player2score: player2score)
@@ -231,67 +289,84 @@ struct GameResults: View {
         ZStack {
             Color.gray.ignoresSafeArea()
             VStack {
-                Text("Game Results").font(.largeTitle).foregroundColor(.white)
-                    .padding(.bottom, deviceHeight*0.025)
+                Text("Game Results")
+                    .font(.largeTitle)
+                    .foregroundColor(.white)
+                    .padding(.bottom, deviceHeight * 0.025)
 
                 if setScores.isEmpty {
                     Text("No sets played yet.")
                         .font(.title2)
                         .foregroundColor(.white.opacity(0.7))
-                        .padding(.top, deviceHeight*0.025)
+                        .padding(.top, deviceHeight * 0.025)
                 } else {
-                    HStack(spacing: 0.1*deviceWidth) {
+                    HStack(spacing: 0.1 * deviceWidth) {
                         Text("P1").font(.headline).foregroundColor(.white)
                         Text("P2").font(.headline).foregroundColor(.white)
-                    }.padding(.horizontal).padding(.bottom, 5)
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom, 5)
 
                     ForEach(setScores.indices, id: \.self) { i in
                         let p1 = setScores[i][0]
                         let p2 = setScores[i][1]
-                        HStack(spacing: 0.05*deviceWidth) {
+                        HStack(spacing: 0.05 * deviceWidth) {
                             Text("\(p1)")
-                                .font(.title2).foregroundColor(.white)
+                                .font(.title2)
+                                .foregroundColor(.white)
                                 .fontWeight(p1 > p2 ? .bold : .regular)
                                 .padding(.horizontal, deviceWidth * 0.023)
                                 .padding(.vertical, deviceHeight * 0.026)
                                 .background(p1 > p2 ? Color.pink.opacity(0.2) : Color.clear)
                                 .cornerRadius(p1 > p2 ? 12 : 0)
-                                .lineLimit(1).minimumScaleFactor(0.01)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.01)
 
                             Text("\(p2)")
-                                .font(.title2).foregroundColor(.white)
+                                .font(.title2)
+                                .foregroundColor(.white)
                                 .fontWeight(p2 > p1 ? .bold : .regular)
                                 .padding(.horizontal, deviceWidth * 0.023)
                                 .padding(.vertical, deviceHeight * 0.026)
                                 .background(p2 > p1 ? Color.red.opacity(0.2) : Color.clear)
                                 .cornerRadius(p2 > p1 ? 12 : 0)
-                                .lineLimit(1).minimumScaleFactor(0.01)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.01)
                         }
                         .padding(.horizontal)
                         .padding(.vertical, isPad ? 2 : -5)
                     }
                 }
-            }.padding()
+            }
+            .padding()
 
-            Button("Reset All") { showResetAlert = true }
-                .font(.title2).foregroundColor(.white)
-                .padding().background(Color.red).cornerRadius(10)
-                .alert("Reset Game?", isPresented: $showResetAlert) {
-                    Button("Cancel", role: .cancel) {}
-                    Button("Reset", role: .destructive) {
-                        player1score = 0; player2score = 0
-                        player1set = 0;  player2set = 0
-                        setScores = []
-                        gameStartingServer = 1
-                        serverSelected = false
-                    }
-                } message: {
-                    Text("Are you sure you want to reset all scores and sets?")
+            Button("Reset All") {
+                showResetAlert = true
+            }
+            .font(.title2)
+            .foregroundColor(.white)
+            .padding()
+            .background(Color.red)
+            .cornerRadius(10)
+            .alert("Reset Game?", isPresented: $showResetAlert) {
+                Button("Cancel", role: .cancel) {}
+                Button("Reset", role: .destructive) {
+                    player1score = 0
+                    player2score = 0
+                    player1set = 0
+                    player2set = 0
+                    setScores = []
+                    gameStartingServer = 1
+                    serverSelected = false
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .padding(20)
+            } message: {
+                Text("Are you sure you want to reset all scores and sets?")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .padding(20)
 
-            Circle().fill(isRecording ? Color.red : Color.blue)
+            Circle()
+                .fill(isRecording ? Color.red : Color.blue)
                 .frame(width: isRecording ? 20 : 12, height: isRecording ? 20 : 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .padding(20)
@@ -299,7 +374,7 @@ struct GameResults: View {
     }
 }
 
-// MARK: - Live Overlay (placeholders to keep width stable)
+// MARK: - Live Overlay
 struct ScoreOverlayView: View {
     let player1Name: String
     let player2Name: String
@@ -340,7 +415,7 @@ struct ScoreOverlayView: View {
     }
 }
 
-// MARK: - Export-only Overlay (wider, fixed size, placeholders)
+// MARK: - Export-only Overlay
 struct ExportScoreboardView: View {
     let player1Name: String
     let player2Name: String
@@ -430,7 +505,9 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordin
             session.addInput(audioInput)
         }
 
-        if session.canAddOutput(movieOutput) { session.addOutput(movieOutput) }
+        if session.canAddOutput(movieOutput) {
+            session.addOutput(movieOutput)
+        }
 
         session.commitConfiguration()
 
@@ -494,11 +571,43 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordin
                                       p1Sets: s1, p2Sets: s2,
                                       p1Serving: p1Serving))
     }
+
+    // MARK: – Photo‑library save
+    func saveVideoToLibrary(from url: URL) {
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                DispatchQueue.main.async {
+                    self.alertMessage = "Photo library access denied."
+                    self.showAlert = true
+                }
+                return
+            }
+            PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+            } completionHandler: { success, error in
+                DispatchQueue.main.async {
+                    if let error = error {
+                        self.alertMessage = "Save failed: \(error.localizedDescription)"
+                        self.showAlert = true
+                    } else {
+                        // Now that Photos has your video, delete the temp file
+                        do {
+                            try FileManager.default.removeItem(at: url)
+                        } catch {
+                            print("⚠️ Couldn’t delete temp file: \(error)")
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 // MARK: - Preview Wrapper
 struct CameraPreview: UIViewRepresentable {
     @ObservedObject var camera: CameraModel
+    let player1Name: String
+    let player2Name: String
 
     func makeUIView(context: Context) -> UIView {
         let view = UIView(frame: UIScreen.main.bounds)
@@ -518,7 +627,7 @@ struct CameraPreview: UIViewRepresentable {
                                              gameStartingServer: camera.gameStartingServer)
 
         let overlay = UIHostingController(rootView: ScoreOverlayView(
-            player1Name: "Player 1", player2Name: "Player 2",
+            player1Name: player1Name, player2Name: player2Name,
             player1Score: camera.player1Score, player2Score: camera.player2Score,
             player1Set: camera.player1Set,     player2Set: camera.player2Set,
             p1Serving: p1Serve
@@ -536,16 +645,20 @@ struct CameraPreview: UIViewRepresentable {
 // MARK: - Recorder Screen
 struct VideoRecorderView: View {
     @ObservedObject var camera: CameraModel
+    let player1Name: String
+    let player2Name: String
+
     var body: some View {
         ZStack {
-            CameraPreview(camera: camera).edgesIgnoringSafeArea(.all)
+            CameraPreview(camera: camera, player1Name: player1Name, player2Name: player2Name).ignoresSafeArea()
             VStack {
                 Spacer()
                 HStack {
                     Spacer()
                     Button { camera.toggleRecording() } label: {
                         Image(systemName: camera.isRecording ? "stop.circle.fill" : "record.circle.fill")
-                            .resizable().frame(width: 70, height: 70)
+                            .resizable()
+                            .frame(width: 70, height: 70)
                             .foregroundColor(camera.isRecording ? .red : .blue)
                     }
                     .padding(.bottom, 30)
@@ -586,97 +699,117 @@ func makeImageLayer(image: CGImage, frame: CGRect, start: CFTimeInterval, durati
     return l
 }
 
-// MARK: - Exporter
+// MARK: - Video Exporter (with 2× processed scoreboard)
 final class VideoExporter {
     static func exportWithOverlay(rawURL: URL,
                                   stamps: [ScoreStamp],
-                                  overlayBuilder: (_ seg: ScoreSegment, _ size: CGSize) -> CGImage?,
+                                  overlayBuilder: @escaping (_ seg: ScoreSegment, _ size: CGSize) -> CGImage?,
                                   completion: @escaping (Result<URL, Error>) -> Void) {
+        Task {
+            do {
+                let asset = AVURLAsset(url: rawURL)
+                let videoTracks = try await asset.loadTracks(withMediaType: .video)
+                guard let vTrackOrig = videoTracks.first else {
+                    completion(.failure(NSError(domain: "NoVideoTrack", code: -1)))
+                    return
+                }
+                let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+                let duration = try await asset.load(.duration)
+                let naturalSize = try await vTrackOrig.load(.naturalSize)
 
-        let asset = AVURLAsset(url: rawURL)
-        guard let vTrackOrig = asset.tracks(withMediaType: .video).first else {
-            completion(.failure(NSError(domain: "NoVideoTrack", code: -1)))
-            return
-        }
+                let comp = AVMutableComposition()
+                let vTrack = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)!
+                try vTrack.insertTimeRange(CMTimeRange(start: .zero, duration: duration),
+                                           of: vTrackOrig, at: .zero)
 
-        let comp = AVMutableComposition()
-        let vTrack = comp.addMutableTrack(withMediaType: .video,
-                                          preferredTrackID: kCMPersistentTrackID_Invalid)!
-        try? vTrack.insertTimeRange(CMTimeRange(start: .zero, duration: asset.duration),
-                                    of: vTrackOrig, at: .zero)
+                if let aTrackOrig = audioTracks.first {
+                    let aTrack = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)!
+                    try aTrack.insertTimeRange(CMTimeRange(start: .zero, duration: duration),
+                                               of: aTrackOrig, at: .zero)
+                }
 
-        if let aTrackOrig = asset.tracks(withMediaType: .audio).first {
-            let aTrack = comp.addMutableTrack(withMediaType: .audio,
-                                              preferredTrackID: kCMPersistentTrackID_Invalid)!
-            try? aTrack.insertTimeRange(CMTimeRange(start: .zero, duration: asset.duration),
-                                        of: aTrackOrig, at: .zero)
-        }
+                let instruction = AVMutableVideoCompositionInstruction()
+                instruction.timeRange = CMTimeRange(start: .zero, duration: duration)
+                let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: vTrack)
+                instruction.layerInstructions = [layerInstruction]
 
-        let instruction = AVMutableVideoCompositionInstruction()
-        instruction.timeRange = CMTimeRange(start: .zero, duration: asset.duration)
-        let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: vTrack)
-        instruction.layerInstructions = [layerInstruction]
+                let vc = AVMutableVideoComposition()
+                vc.instructions = [instruction]
+                vc.frameDuration = CMTime(value: 1, timescale: 30)
+                vc.renderSize = naturalSize
 
-        let vc = AVMutableVideoComposition()
-        vc.instructions = [instruction]
-        vc.frameDuration = CMTime(value: 1, timescale: 30)
-        vc.renderSize = vTrackOrig.naturalSize
+                let parent = CALayer()
+                let videoLayer = CALayer()
+                parent.frame = CGRect(origin: .zero, size: vc.renderSize)
+                videoLayer.frame = parent.frame
+                parent.addSublayer(videoLayer)
 
-        // Core Animation tree
-        let parent = CALayer()
-        let videoLayer = CALayer()
-        parent.frame = CGRect(origin: .zero, size: vc.renderSize)
-        videoLayer.frame = parent.frame
-        parent.addSublayer(videoLayer)
+                let segments = buildSegments(from: stamps, duration: duration)
 
-        let segments = buildSegments(from: stamps, duration: asset.duration)
+                // Change from 1.5× to 2× size
+                let baseSize = CGSize(width: 480, height: 180)
+                let scoreboardSize = CGSize(width: baseSize.width * 3.0,
+                                            height: baseSize.height * 3.0)
+                let margin: CGFloat = -175
+                let scoreboardFrame = CGRect(x: -500, y: -190,
+                                             width: scoreboardSize.width,
+                                             height: scoreboardSize.height)
 
-        // Wider overlay for double digits
-        let scoreboardSize = CGSize(width: 600, height: 180)
-        let scoreboardFrame = CGRect(x: 12,
-                                     y: vc.renderSize.height - (scoreboardSize.height + 12),
-                                     width: scoreboardSize.width,
-                                     height: scoreboardSize.height)
+                for seg in segments {
+                    let maybeImage: CGImage? = await MainActor.run {
+                        overlayBuilder(seg, scoreboardSize)
+                    }
+                    if let img = maybeImage {
+                        let start = CMTimeGetSeconds(seg.start)
+                        let end   = CMTimeGetSeconds(seg.end)
+                        let layer = makeImageLayer(image: img,
+                                                   frame: scoreboardFrame,
+                                                   start: start,
+                                                   duration: end - start)
+                        parent.addSublayer(layer)
+                    }
+                }
 
-        for seg in segments {
-            if let img = overlayBuilder(seg, scoreboardSize) {
-                let start = CMTimeGetSeconds(seg.start)
-                let end   = CMTimeGetSeconds(seg.end)
-                let layer = makeImageLayer(image: img,
-                                           frame: scoreboardFrame,
-                                           start: start,
-                                           duration: end - start)
-                parent.addSublayer(layer)
-            }
-        }
+                vc.animationTool = AVVideoCompositionCoreAnimationTool(
+                    postProcessingAsVideoLayer: videoLayer,
+                    in: parent
+                )
 
-        vc.animationTool = AVVideoCompositionCoreAnimationTool(
-            postProcessingAsVideoLayer: videoLayer,
-            in: parent
-        )
+                let outURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                    .appendingPathExtension("mp4")
 
-        let outURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension("mp4")
+                guard let exporter = AVAssetExportSession(asset: comp,
+                                                          presetName: AVAssetExportPresetHighestQuality)
+                else {
+                    completion(.failure(NSError(domain: "ExporterInit", code: -2)))
+                    return
+                }
 
-        let exporter = AVAssetExportSession(asset: comp,
-                                            presetName: AVAssetExportPresetHighestQuality)!
-        exporter.outputURL = outURL
-        exporter.outputFileType = .mp4
-        exporter.videoComposition = vc
-        exporter.exportAsynchronously {
-            DispatchQueue.main.async {
-                if exporter.status == .completed {
-                    completion(.success(outURL))
-                } else {
-                    completion(.failure(exporter.error ?? NSError(domain: "ExportFailed", code: -2)))
+                exporter.outputURL = outURL
+                exporter.outputFileType = .mp4
+                exporter.videoComposition = vc
+
+                exporter.exportAsynchronously {
+                    DispatchQueue.main.async {
+                        if exporter.status == .completed {
+                            completion(.success(outURL))
+                        } else {
+                            completion(.failure(exporter.error ?? NSError(
+                                domain: "ExportFailed", code: -2)))
+                        }
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    completion(.failure(error))
                 }
             }
         }
     }
 }
 
-// MARK: - Root (no App Entry section here)
+// MARK: - Root View
 struct ContentView: View {
     @State private var selectedTab = 1
 
@@ -687,6 +820,8 @@ struct ContentView: View {
     @State private var setScores: [[Int]] = []
     @State private var gameStartingServer = 1
     @State private var serverSelected = false
+    @State private var player1Name = "Player 1"
+    @State private var player2Name = "Player 2"
 
     @StateObject private var camera = CameraModel()
 
@@ -709,13 +844,15 @@ struct ContentView: View {
                            setScores: $setScores,
                            gameStartingServer: $gameStartingServer,
                            serverSelected: $serverSelected,
+                           player1Name: $player1Name,
+                           player2Name: $player2Name,
                            isRecording: camera.isRecording)
                 .tag(1)
 
-            VideoRecorderView(camera: camera).tag(2)
+            VideoRecorderView(camera: camera, player1Name: player1Name, player2Name: player2Name)
+                .tag(2)
         }
-        .tabViewStyle(.page)
-        .indexViewStyle(.page(backgroundDisplayMode: .never))
+        .tabViewStyle(.page(indexDisplayMode: .never))
         .ignoresSafeArea()
         .onChange(of: player1score) { newVal in
             camera.player1Score = newVal
@@ -746,7 +883,7 @@ struct ContentView: View {
                     stamps: camera.scoreStamps,
                     overlayBuilder: { seg, size in
                         let view = ExportScoreboardView(
-                            player1Name: "Player 1", player2Name: "Player 2",
+                            player1Name: player1Name, player2Name: player2Name,
                             player1Score: seg.p1,    player2Score: seg.p2,
                             player1Set: seg.p1Sets,  player2Set: seg.p2Sets,
                             p1Serving: seg.p1Serving
@@ -755,28 +892,26 @@ struct ContentView: View {
                     }
                 ) { result in
                     switch result {
-                    case .success(let url):
-                        UISaveVideoAtPathToSavedPhotosAlbum(url.path, nil, nil, nil)
+                    case .success(let outURL):
+                        // save & delete in completion
+                        camera.saveVideoToLibrary(from: outURL)
+
                     case .failure(let err):
                         camera.alertMessage = "Overlay export failed: \(err.localizedDescription)"
                         camera.showAlert = true
                     }
+                    // clear in‐memory stamps & times
                     camera.scoreStamps.removeAll()
                     camera.recordingStartTime = nil
+
+                    // delete the raw .mov immediately
+                    do {
+                        try FileManager.default.removeItem(at: rawURL)
+                    } catch {
+                        print("⚠️ Couldn't delete raw .mov: \(error)")
+                    }
                 }
             }
         }
     }
 }
-
-
-// MARK: - Add some cool lines
-// MARK: - Add some cool lines
-// MARK: - Add some cool lines
-// MARK: - Add some cool lines
-// MARK: - Add some cool lines
-// MARK: - Add some cool lines
-// MARK: - Add some cool lines
-// MARK: - Add some cool lines
-// MARK: - Add some cool lines
-// MARK: - Add some cool lines
