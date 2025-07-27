@@ -14,26 +14,23 @@ struct Professional_Table_Tennis_ScoreApp: App {
 
     private func pruneOldTempFiles() {
         let fm = FileManager.default
-        let tmp = fm.temporaryDirectory
-        let caches = fm
-            .urls(for: .cachesDirectory, in: .userDomainMask)
-            .first!
+        let appTempDir = fm.temporaryDirectory
+            .appendingPathComponent("TableTennisScore")
         let oneDayAgo = Date().addingTimeInterval(-86_400)
 
-        [tmp, caches].forEach { folder in
-            guard let items = try? fm.contentsOfDirectory(
-                    at: folder,
-                    includingPropertiesForKeys: [.creationDateKey],
-                    options: []
-            ) else { return }
+        // Only clean our app-specific temp directory
+        guard let items = try? fm.contentsOfDirectory(
+                at: appTempDir,
+                includingPropertiesForKeys: [.creationDateKey],
+                options: []
+        ) else { return }
 
-            for url in items {
-                if let created = try? url.resourceValues(
-                        forKeys: [.creationDateKey]
-                    ).creationDate,
-                   created < oneDayAgo {
-                    try? fm.removeItem(at: url)
-                }
+        for url in items {
+            if let created = try? url.resourceValues(
+                    forKeys: [.creationDateKey]
+                ).creationDate,
+               created < oneDayAgo {
+                try? fm.removeItem(at: url)
             }
         }
     }

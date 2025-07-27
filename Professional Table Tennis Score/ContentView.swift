@@ -13,6 +13,48 @@ import AVFoundation
 import Photos
 import UIKit
 
+// MARK: - File Management Helpers
+func getAppTempDirectory() -> URL {
+    let tempDir = FileManager.default.temporaryDirectory
+        .appendingPathComponent("TableTennisScore")
+    
+    // Ensure directory exists
+    if !FileManager.default.fileExists(atPath: tempDir.path) {
+        try? FileManager.default.createDirectory(at: tempDir, 
+                                                withIntermediateDirectories: true)
+    }
+    
+    return tempDir
+}
+
+func clearTempDirectoryContents() {
+    print("Cleaning temp dir")
+    let tempDir = FileManager.default.temporaryDirectory
+        .appendingPathComponent("TableTennisScore")
+    
+    guard let contents = try? FileManager.default.contentsOfDirectory(
+        at: tempDir, 
+        includingPropertiesForKeys: nil
+    ) else { return }
+    
+    for file in contents {
+        // Check if file is accessible before trying to delete
+        let coordinator = NSFileCoordinator()
+        var error: NSError?
+        
+        coordinator.coordinate(writingItemAt: file, options: [], error: &error) { (url) in
+            // If we can coordinate writing, file is not in use
+            try? FileManager.default.removeItem(at: url)
+        }
+        
+        if let error = error {
+            print("⚠️ File in use, skipping: \(file.lastPathComponent) - \(error.localizedDescription)")
+        }
+    }
+}
+
+
+
 // MARK: - Game Helpers
 func checkWinner(player1score: Int, player2score: Int) -> Int {
     if player1score >= 11 && player1score - player2score >= 2 { return 1 }
@@ -114,7 +156,7 @@ struct ScoreboardView: View {
                     }
                     .font(isPad ? .system(size: 0.057 * deviceWidth * fontConstant) : .largeTitle)
                     
-                    HStack(spacing: deviceWidth * 0.2) {
+                    HStack(spacing: isPad ? deviceWidth * 0.3 : deviceWidth * 0.2) {
                         TextField("Player 1", text: $player1Name)
                             .font(.system(size: isPad ? 0.02 * deviceWidth * fontConstant : 0.025 * deviceWidth * fontConstant, weight: .medium))
                             .foregroundColor(.white)
@@ -239,11 +281,18 @@ struct ScoreboardView: View {
                 Text("Are you sure you want to end the set?")
             }
 
-            Circle()
-                .fill(isRecording ? Color.red : Color.blue)
-                .frame(width: isRecording ? 20 : 12, height: isRecording ? 20 : 12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(20)
+            HStack(spacing: 8) {
+                if isRecording {
+                    Text("REC")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.red)
+                }
+                Circle()
+                    .fill(isRecording ? Color.red : Color.blue)
+                    .frame(width: isRecording ? 20 : 12, height: isRecording ? 20 : 12)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(20)
         }
     }
 
@@ -365,11 +414,18 @@ struct GameResults: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             .padding(20)
 
-            Circle()
-                .fill(isRecording ? Color.red : Color.blue)
-                .frame(width: isRecording ? 20 : 12, height: isRecording ? 20 : 12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(20)
+            HStack(spacing: 8) {
+                if isRecording {
+                    Text("REC")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.red)
+                }
+                Circle()
+                    .fill(isRecording ? Color.red : Color.blue)
+                    .frame(width: isRecording ? 20 : 12, height: isRecording ? 20 : 12)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .padding(20)
         }
     }
 }
@@ -457,6 +513,7 @@ struct ExportScoreboardView: View {
 // MARK: - Camera Model
 final class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordingDelegate {
     @Published var isRecording = false
+    @Published var isSaving = false
     @Published var showAlert = false
     @Published var alertMessage = ""
 
@@ -534,7 +591,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordin
             scoreStamps.removeAll()
             recordingStartTime = Date()
 
-            let tempURL = FileManager.default.temporaryDirectory
+            let tempURL = getAppTempDirectory()
                 .appendingPathComponent(UUID().uuidString)
                 .appendingPathExtension("mov")
 
@@ -587,14 +644,18 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordin
             } completionHandler: { success, error in
                 DispatchQueue.main.async {
                     if let error = error {
+                        self.isSaving = false
                         self.alertMessage = "Save failed: \(error.localizedDescription)"
                         self.showAlert = true
                     } else {
-                        // Now that Photos has your video, delete the temp file
-                        do {
-                            try FileManager.default.removeItem(at: url)
-                        } catch {
-                            print("⚠️ Couldn’t delete temp file: \(error)")
+                        // Video saved successfully to Photos
+                        self.isSaving = false
+                        self.alertMessage = "Video saved to Photos successfully!"
+                        self.showAlert = true
+                        
+                        // Clean temp directory on background queue
+                        DispatchQueue.global(qos: .utility).async {
+                            clearTempDirectoryContents()
                         }
                     }
                 }
@@ -651,6 +712,23 @@ struct VideoRecorderView: View {
     var body: some View {
         ZStack {
             CameraPreview(camera: camera, player1Name: player1Name, player2Name: player2Name).ignoresSafeArea()
+            
+            // Saving overlay
+            if camera.isSaving {
+                Color.black.opacity(0.7).ignoresSafeArea()
+                VStack(spacing: 20) {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .scaleEffect(2.0)
+                    Text("Saving to Photos")
+                        .font(.title2)
+                        .foregroundColor(.white)
+                    Text("Don't close app")
+                        .font(.title3)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            
             VStack {
                 Spacer()
                 HStack {
@@ -661,13 +739,14 @@ struct VideoRecorderView: View {
                             .frame(width: 70, height: 70)
                             .foregroundColor(camera.isRecording ? .red : .blue)
                     }
+                    .disabled(camera.isSaving)
                     .padding(.bottom, 30)
                     Spacer()
                 }
             }
         }
         .alert(isPresented: $camera.showAlert) {
-            Alert(title: Text("Camera Error"),
+            Alert(title: Text(camera.alertMessage.contains("successfully") ? "Success" : "Error"),
                   message: Text(camera.alertMessage),
                   dismissButton: .default(Text("OK")))
         }
@@ -701,6 +780,8 @@ func makeImageLayer(image: CGImage, frame: CGRect, start: CFTimeInterval, durati
 
 // MARK: - Video Exporter (with 2× processed scoreboard)
 final class VideoExporter {
+    private static var activeExporter: AVAssetExportSession?
+    
     static func exportWithOverlay(rawURL: URL,
                                   stamps: [ScoreStamp],
                                   overlayBuilder: @escaping (_ seg: ScoreSegment, _ size: CGSize) -> CGImage?,
@@ -750,7 +831,6 @@ final class VideoExporter {
                 let baseSize = CGSize(width: 480, height: 180)
                 let scoreboardSize = CGSize(width: baseSize.width * 3.0,
                                             height: baseSize.height * 3.0)
-                let margin: CGFloat = -175
                 let scoreboardFrame = CGRect(x: -500, y: -190,
                                              width: scoreboardSize.width,
                                              height: scoreboardSize.height)
@@ -775,7 +855,7 @@ final class VideoExporter {
                     in: parent
                 )
 
-                let outURL = FileManager.default.temporaryDirectory
+                let outURL = getAppTempDirectory()
                     .appendingPathComponent(UUID().uuidString)
                     .appendingPathExtension("mp4")
 
@@ -785,18 +865,39 @@ final class VideoExporter {
                     completion(.failure(NSError(domain: "ExporterInit", code: -2)))
                     return
                 }
+                
+                // Store reference for potential cancellation
+                activeExporter = exporter
 
                 exporter.outputURL = outURL
                 exporter.outputFileType = .mp4
                 exporter.videoComposition = vc
 
+                // Add timeout handling (5 minutes max)
+                let timeoutTimer = Timer.scheduledTimer(withTimeInterval: 300.0, repeats: false) { _ in
+                    if exporter.status == .exporting {
+                        exporter.cancelExport()
+                        DispatchQueue.main.async {
+                            // Clean up failed output file
+                            try? FileManager.default.removeItem(at: outURL)
+                            completion(.failure(NSError(domain: "ExportTimeout", code: -3, 
+                                                       userInfo: [NSLocalizedDescriptionKey: "Export timed out after 5 minutes"])))
+                        }
+                    }
+                }
+
                 exporter.exportAsynchronously {
+                    timeoutTimer.invalidate() // Cancel timeout timer
+                    activeExporter = nil // Clear reference
                     DispatchQueue.main.async {
                         if exporter.status == .completed {
                             completion(.success(outURL))
                         } else {
-                            completion(.failure(exporter.error ?? NSError(
-                                domain: "ExportFailed", code: -2)))
+                            // Clean up failed output file
+                            try? FileManager.default.removeItem(at: outURL)
+                            let error = exporter.error ?? NSError(domain: "ExportFailed", code: -2,
+                                                                 userInfo: [NSLocalizedDescriptionKey: "Video export failed"])
+                            completion(.failure(error))
                         }
                     }
                 }
@@ -806,6 +907,11 @@ final class VideoExporter {
                 }
             }
         }
+    }
+    
+    static func cancelActiveExport() {
+        activeExporter?.cancelExport()
+        activeExporter = nil
     }
 }
 
@@ -876,8 +982,13 @@ struct ContentView: View {
         .onChange(of: player2set) { camera.player2Set = $0 }
         .onChange(of: gameStartingServer) { camera.gameStartingServer = $0 }
         .onChange(of: camera.isRecording) { rec in if rec { camera.recordingStartTime = Date() } }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            // Cancel any active exports when app goes to background to prevent resource leaks
+            VideoExporter.cancelActiveExport()
+        }
         .onAppear {
             camera.onRecordingStop = { rawURL in
+                camera.isSaving = true
                 VideoExporter.exportWithOverlay(
                     rawURL: rawURL,
                     stamps: camera.scoreStamps,
@@ -897,6 +1008,7 @@ struct ContentView: View {
                         camera.saveVideoToLibrary(from: outURL)
 
                     case .failure(let err):
+                        camera.isSaving = false
                         camera.alertMessage = "Overlay export failed: \(err.localizedDescription)"
                         camera.showAlert = true
                     }
