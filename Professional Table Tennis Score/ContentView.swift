@@ -587,7 +587,13 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordin
     func toggleRecording() {
         if movieOutput.isRecording {
             movieOutput.stopRecording()
+            DispatchQueue.main.async {
+                UIApplication.shared.isIdleTimerDisabled = false
+            }
         } else {
+            DispatchQueue.main.async {
+                UIApplication.shared.isIdleTimerDisabled = true
+            }
             scoreStamps.removeAll()
             recordingStartTime = Date()
 
@@ -613,9 +619,16 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordin
                     from connections: [AVCaptureConnection],
                     error: Error?) {
         if let error = error {
-            self.alertMessage = "Error recording video: \(error.localizedDescription)"
-            self.showAlert = true
+            DispatchQueue.main.async {
+                self.isRecording = false
+                UIApplication.shared.isIdleTimerDisabled = false
+                self.alertMessage = "Error recording video: \(error.localizedDescription)"
+                self.showAlert = true
+            }
             return
+        }
+        DispatchQueue.main.async {
+            UIApplication.shared.isIdleTimerDisabled = false
         }
         onRecordingStop?(outputFileURL)
     }
@@ -781,11 +794,32 @@ func makeImageLayer(image: CGImage, frame: CGRect, start: CFTimeInterval, durati
 // MARK: - Video Exporter (with 2× processed scoreboard)
 final class VideoExporter {
     private static var activeExporter: AVAssetExportSession?
+    private static var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
+    
+    private struct ExportState: Codable {
+        let rawURL: URL
+        let outputURL: URL
+        let startTime: Date
+    }
+    
+    private static let exportStateKey = "com.tabletennisscore.activeExport"
     
     static func exportWithOverlay(rawURL: URL,
                                   stamps: [ScoreStamp],
                                   overlayBuilder: @escaping (_ seg: ScoreSegment, _ size: CGSize) -> CGImage?,
                                   completion: @escaping (Result<URL, Error>) -> Void) {
+        
+        // Begin background task
+        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "VideoExport") {
+            // Background task expiration handler
+            print("Background task expired, cancelling export")
+            activeExporter?.cancelExport()
+            activeExporter = nil
+            clearExportState()
+            endBackgroundTask()
+        }
+        
+        
         Task {
             do {
                 let asset = AVURLAsset(url: rawURL)
@@ -859,10 +893,15 @@ final class VideoExporter {
                     .appendingPathComponent(UUID().uuidString)
                     .appendingPathExtension("mp4")
 
+                // Save export state for potential recovery
+                let exportState = ExportState(rawURL: rawURL, outputURL: outURL, startTime: Date())
+                saveExportState(exportState)
+
                 guard let exporter = AVAssetExportSession(asset: comp,
                                                           presetName: AVAssetExportPresetHighestQuality)
                 else {
                     completion(.failure(NSError(domain: "ExporterInit", code: -2)))
+                    clearExportState()
                     return
                 }
                 
@@ -899,11 +938,15 @@ final class VideoExporter {
                                                                  userInfo: [NSLocalizedDescriptionKey: "Video export failed"])
                             completion(.failure(error))
                         }
+                        clearExportState()
+                        endBackgroundTask()
                     }
                 }
             } catch {
                 DispatchQueue.main.async {
                     completion(.failure(error))
+                    clearExportState()
+                    endBackgroundTask()
                 }
             }
         }
@@ -912,6 +955,32 @@ final class VideoExporter {
     static func cancelActiveExport() {
         activeExporter?.cancelExport()
         activeExporter = nil
+        endBackgroundTask()
+    }
+    
+    private static func endBackgroundTask() {
+        if backgroundTaskID != .invalid {
+            UIApplication.shared.endBackgroundTask(backgroundTaskID)
+            backgroundTaskID = .invalid
+        }
+    }
+    
+    private static func saveExportState(_ state: ExportState) {
+        if let encoded = try? JSONEncoder().encode(state) {
+            UserDefaults.standard.set(encoded, forKey: exportStateKey)
+        }
+    }
+    
+    private static func clearExportState() {
+        UserDefaults.standard.removeObject(forKey: exportStateKey)
+    }
+    
+    private static func getStoredExportState() -> ExportState? {
+        guard let data = UserDefaults.standard.data(forKey: exportStateKey),
+              let state = try? JSONDecoder().decode(ExportState.self, from: data) else {
+            return nil
+        }
+        return state
     }
 }
 
