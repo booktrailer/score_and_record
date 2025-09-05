@@ -21,5 +21,7 @@
     <false/>
     <key>UIRequiresFullScreen</key>
     <true/>
+    <key>CFBundleDisplayName</key>
+    <string>Score & Record</string>
 </dict>
 </plist>

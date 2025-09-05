@@ -13,6 +13,93 @@ import AVFoundation
 import Photos
 import UIKit
 
+// MARK: - Permission Manager
+final class PermissionManager: ObservableObject {
+    @Published var allPermissionsGranted = false
+    @Published var showPermissionAlert = false
+    @Published var permissionDeniedMessage = ""
+    
+    private var hasRequestedPermissions = false
+    
+    func checkAndRequestAllPermissions() {
+        guard !hasRequestedPermissions else { return }
+        hasRequestedPermissions = true
+        
+        Task {
+            await requestAllPermissions()
+        }
+    }
+    
+    @MainActor
+    private func requestAllPermissions() async {
+        var cameraGranted = false
+        var photoGranted = false
+        var microphoneGranted = false
+        
+        // Request camera permission
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            cameraGranted = true
+        case .notDetermined:
+            cameraGranted = await withCheckedContinuation { continuation in
+                AVCaptureDevice.requestAccess(for: .video) { granted in
+                    continuation.resume(returning: granted)
+                }
+            }
+        default:
+            cameraGranted = false
+        }
+        
+        // Request microphone permission
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            microphoneGranted = true
+        case .notDetermined:
+            microphoneGranted = await withCheckedContinuation { continuation in
+                AVCaptureDevice.requestAccess(for: .audio) { granted in
+                    continuation.resume(returning: granted)
+                }
+            }
+        default:
+            microphoneGranted = false
+        }
+        
+        // Request photo library permission
+        let photoStatus = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+        switch photoStatus {
+        case .authorized, .limited:
+            photoGranted = true
+        case .notDetermined:
+            photoGranted = await withCheckedContinuation { continuation in
+                PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+                    continuation.resume(returning: status == .authorized || status == .limited)
+                }
+            }
+        default:
+            photoGranted = false
+        }
+        
+        allPermissionsGranted = cameraGranted && photoGranted && microphoneGranted
+        
+        if !allPermissionsGranted {
+            var deniedPermissions: [String] = []
+            if !cameraGranted { deniedPermissions.append("Camera") }
+            if !microphoneGranted { deniedPermissions.append("Microphone") }
+            if !photoGranted { deniedPermissions.append("Photo Library") }
+            
+            permissionDeniedMessage = "The following permissions are required for the app to function properly: \(deniedPermissions.joined(separator: ", ")). Please go to Settings to enable them."
+            showPermissionAlert = true
+        }
+    }
+    
+    func openAppSettings() {
+        guard let settingsUrl = URL(string: UIApplication.openSettingsURLString) else { return }
+        if UIApplication.shared.canOpenURL(settingsUrl) {
+            UIApplication.shared.open(settingsUrl)
+        }
+    }
+}
+
 // MARK: - File Management Helpers
 func getAppTempDirectory() -> URL {
     let tempDir = FileManager.default.temporaryDirectory
@@ -532,15 +619,13 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordin
     let movieOutput = AVCaptureMovieFileOutput()
     var previewLayer: AVCaptureVideoPreviewLayer!
 
-    func checkPermissionsAndSetup() {
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized: setupSession()
-        case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { granted in if granted { self.setupSession() } }
-        default:
-            self.alertMessage = "Camera access was denied."
-            self.showAlert = true
+    func setupSessionIfAuthorized() {
+        guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
+            alertMessage = "Camera access is required for recording."
+            showAlert = true
+            return
         }
+        setupSession()
     }
 
     func setupSession() {
@@ -644,32 +729,33 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureFileOutputRecordin
 
     // MARK: – Photo‑library save
     func saveVideoToLibrary(from url: URL) {
-        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-            guard status == .authorized || status == .limited else {
-                DispatchQueue.main.async {
-                    self.alertMessage = "Photo library access denied."
-                    self.showAlert = true
-                }
-                return
+        let status = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+        guard status == .authorized || status == .limited else {
+            DispatchQueue.main.async {
+                self.alertMessage = "Photo library access is required to save videos."
+                self.showAlert = true
+                self.isSaving = false
             }
-            PHPhotoLibrary.shared().performChanges {
-                PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
-            } completionHandler: { success, error in
-                DispatchQueue.main.async {
-                    if let error = error {
-                        self.isSaving = false
-                        self.alertMessage = "Save failed: \(error.localizedDescription)"
-                        self.showAlert = true
-                    } else {
-                        // Video saved successfully to Photos
-                        self.isSaving = false
-                        self.alertMessage = "Video saved to Photos successfully!"
-                        self.showAlert = true
-                        
-                        // Clean temp directory on background queue
-                        DispatchQueue.global(qos: .utility).async {
-                            clearTempDirectoryContents()
-                        }
+            return
+        }
+        
+        PHPhotoLibrary.shared().performChanges {
+            PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+        } completionHandler: { success, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    self.isSaving = false
+                    self.alertMessage = "Save failed: \(error.localizedDescription)"
+                    self.showAlert = true
+                } else {
+                    // Video saved successfully to Photos
+                    self.isSaving = false
+                    self.alertMessage = "Video saved to Photos successfully!"
+                    self.showAlert = true
+                    
+                    // Clean temp directory on background queue
+                    DispatchQueue.global(qos: .utility).async {
+                        clearTempDirectoryContents()
                     }
                 }
             }
@@ -689,7 +775,7 @@ struct CameraPreview: UIViewRepresentable {
         camera.previewLayer.frame = view.frame
         camera.previewLayer.videoGravity = .resizeAspectFill
         view.layer.addSublayer(camera.previewLayer)
-        camera.checkPermissionsAndSetup()
+        camera.setupSessionIfAuthorized()
         return view
     }
 
@@ -999,6 +1085,7 @@ struct ContentView: View {
     @State private var player2Name = "Player 2"
 
     @StateObject private var camera = CameraModel()
+    @StateObject private var permissionManager = PermissionManager()
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -1056,6 +1143,9 @@ struct ContentView: View {
             VideoExporter.cancelActiveExport()
         }
         .onAppear {
+            // Request all permissions when app first opens
+            permissionManager.checkAndRequestAllPermissions()
+            
             camera.onRecordingStop = { rawURL in
                 camera.isSaving = true
                 VideoExporter.exportWithOverlay(
@@ -1093,6 +1183,14 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+        .alert("Permissions Required", isPresented: $permissionManager.showPermissionAlert) {
+            Button("Open Settings") {
+                permissionManager.openAppSettings()
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text(permissionManager.permissionDeniedMessage)
         }
     }
 }
