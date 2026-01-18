@@ -84,9 +84,9 @@ public final class VideoExportService {
                 let segments = ScoreSegmentBuilder.buildSegments(from: stamps, duration: duration)
 
                 // Change from 1.5× to 3× size for high resolution
-                let baseSize = CGSize(width: 480, height: 180)
-                let scoreboardSize = CGSize(width: baseSize.width * 3.0,
-                                            height: baseSize.height * 3.0)
+                let baseSize = CGSize(width: 1440, height: 540)
+                let scoreboardSize = CGSize(width: baseSize.width,
+                                            height: baseSize.height)
                 let scoreboardFrame = CGRect(x: -500, y: -190,
                                              width: scoreboardSize.width,
                                              height: scoreboardSize.height)

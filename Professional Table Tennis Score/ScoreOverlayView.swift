@@ -89,13 +89,13 @@ public struct ExportScoreboardView: View {
     }
 
     private func row(name: String, set: Int, score: Int, showDot: Bool, bg: Color) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             serverDot(show: showDot)
-            Text(name).font(.system(size: 18, weight: .semibold)).foregroundColor(.white)
-            Text("\(set)").font(.system(size: 20, weight: .bold)).foregroundColor(.white)
-            Text("\(score)").font(.system(size: 26, weight: .bold)).foregroundColor(.white)
+            Text(name).font(.system(size: 24, weight: .semibold)).foregroundColor(.white)
+            Text("\(set)").font(.system(size: 28, weight: .bold)).foregroundColor(.white)
+            Text("\(score)").font(.system(size: 36, weight: .bold)).foregroundColor(.white)
         }
-        .padding(.horizontal, 10).padding(.vertical, 6)
+        .padding(.horizontal, 12).padding(.vertical, 8)
         .background(bg.opacity(0.9))
     }
 
