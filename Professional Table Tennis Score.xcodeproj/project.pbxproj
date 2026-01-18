@@ -7,8 +7,20 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		253AD9FD2F1CABE20072A582 /* SportGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9F32F1CABE20072A582 /* SportGame.swift */; };
+		253AD9FE2F1CABE20072A582 /* CameraPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9EC2F1CABE20072A582 /* CameraPreviewView.swift */; };
+		253AD9FF2F1CABE20072A582 /* ScoreOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9F92F1CABE20072A582 /* ScoreOverlayView.swift */; };
+		253ADA002F1CABE20072A582 /* VideoExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9FA2F1CABE20072A582 /* VideoExportService.swift */; };
+		253ADA012F1CABE20072A582 /* VideoRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9FB2F1CABE20072A582 /* VideoRecorderView.swift */; };
+		253ADA022F1CABE20072A582 /* FileManagementService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9EF2F1CABE20072A582 /* FileManagementService.swift */; };
+		253ADA032F1CABE20072A582 /* ScoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9F22F1CABE20072A582 /* ScoreModels.swift */; };
+		253ADA042F1CABE20072A582 /* PermissionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9F62F1CABE20072A582 /* PermissionService.swift */; };
+		253ADA062F1CABE20072A582 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9EE2F1CABE20072A582 /* ContentView.swift */; };
+		253ADA072F1CABE20072A582 /* CameraService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9ED2F1CABE20072A582 /* CameraService.swift */; };
+		253ADA082F1CABE20072A582 /* GameResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9F02F1CABE20072A582 /* GameResultsView.swift */; };
+		253ADA092F1CABE20072A582 /* TableTennisGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9F42F1CABE20072A582 /* TableTennisGame.swift */; };
+		253ADA0A2F1CABE20072A582 /* ScoreboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AD9F82F1CABE20072A582 /* ScoreboardView.swift */; };
 		E4A9A84B2E1B599D00E0EA86 /* Professional_Table_Tennis_ScoreApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A9A84A2E1B599D00E0EA86 /* Professional_Table_Tennis_ScoreApp.swift */; };
-		E4A9A84D2E1B599D00E0EA86 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A9A84C2E1B599D00E0EA86 /* ContentView.swift */; };
 		E4A9A84F2E1B59A400E0EA86 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E4A9A84E2E1B59A400E0EA86 /* Assets.xcassets */; };
 		E4A9A8522E1B59A400E0EA86 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E4A9A8512E1B59A400E0EA86 /* Preview Assets.xcassets */; };
 		E4A9A85C2E1B59A500E0EA86 /* Professional_Table_Tennis_ScoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A9A85B2E1B59A500E0EA86 /* Professional_Table_Tennis_ScoreTests.swift */; };
@@ -34,9 +46,21 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		E4A9A8472E1B599D00E0EA86 /* Professional Table Tennis Score.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Professional Table Tennis Score.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		253AD9EC2F1CABE20072A582 /* CameraPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreviewView.swift; sourceTree = "<group>"; };
+		253AD9ED2F1CABE20072A582 /* CameraService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraService.swift; sourceTree = "<group>"; };
+		253AD9EE2F1CABE20072A582 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		253AD9EF2F1CABE20072A582 /* FileManagementService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileManagementService.swift; sourceTree = "<group>"; };
+		253AD9F02F1CABE20072A582 /* GameResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameResultsView.swift; sourceTree = "<group>"; };
+		253AD9F22F1CABE20072A582 /* ScoreModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreModels.swift; sourceTree = "<group>"; };
+		253AD9F32F1CABE20072A582 /* SportGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SportGame.swift; sourceTree = "<group>"; };
+		253AD9F42F1CABE20072A582 /* TableTennisGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableTennisGame.swift; sourceTree = "<group>"; };
+		253AD9F62F1CABE20072A582 /* PermissionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionService.swift; sourceTree = "<group>"; };
+		253AD9F82F1CABE20072A582 /* ScoreboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreboardView.swift; sourceTree = "<group>"; };
+		253AD9F92F1CABE20072A582 /* ScoreOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreOverlayView.swift; sourceTree = "<group>"; };
+		253AD9FA2F1CABE20072A582 /* VideoExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoExportService.swift; sourceTree = "<group>"; };
+		253AD9FB2F1CABE20072A582 /* VideoRecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoRecorderView.swift; sourceTree = "<group>"; };
+		E4A9A8472E1B599D00E0EA86 /* Professional Table Tennis Score.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = "Professional Table Tennis Score.app"; path = "Score & Record.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4A9A84A2E1B599D00E0EA86 /* Professional_Table_Tennis_ScoreApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Professional_Table_Tennis_ScoreApp.swift; sourceTree = "<group>"; };
-		E4A9A84C2E1B599D00E0EA86 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		E4A9A84E2E1B59A400E0EA86 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E4A9A8512E1B59A400E0EA86 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		E4A9A8572E1B59A500E0EA86 /* Professional Table Tennis ScoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Professional Table Tennis ScoreTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -72,6 +96,16 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		253AD9F52F1CABE20072A582 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				253AD9F22F1CABE20072A582 /* ScoreModels.swift */,
+				253AD9F32F1CABE20072A582 /* SportGame.swift */,
+				253AD9F42F1CABE20072A582 /* TableTennisGame.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
 		E4A9A83E2E1B599D00E0EA86 = {
 			isa = PBXGroup;
 			children = (
@@ -97,7 +131,17 @@
 			children = (
 				E4C625912E3DDD070062D56F /* Professional-Table-Tennis-Score-Info.plist */,
 				E4A9A84A2E1B599D00E0EA86 /* Professional_Table_Tennis_ScoreApp.swift */,
-				E4A9A84C2E1B599D00E0EA86 /* ContentView.swift */,
+				253AD9EC2F1CABE20072A582 /* CameraPreviewView.swift */,
+				253AD9ED2F1CABE20072A582 /* CameraService.swift */,
+				253AD9EE2F1CABE20072A582 /* ContentView.swift */,
+				253AD9EF2F1CABE20072A582 /* FileManagementService.swift */,
+				253AD9F02F1CABE20072A582 /* GameResultsView.swift */,
+				253AD9F52F1CABE20072A582 /* Models */,
+				253AD9F62F1CABE20072A582 /* PermissionService.swift */,
+				253AD9F82F1CABE20072A582 /* ScoreboardView.swift */,
+				253AD9F92F1CABE20072A582 /* ScoreOverlayView.swift */,
+				253AD9FA2F1CABE20072A582 /* VideoExportService.swift */,
+				253AD9FB2F1CABE20072A582 /* VideoRecorderView.swift */,
 				E4A9A84E2E1B59A400E0EA86 /* Assets.xcassets */,
 				E4A9A8502E1B59A400E0EA86 /* Preview Content */,
 			);
@@ -259,8 +303,20 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E4A9A84D2E1B599D00E0EA86 /* ContentView.swift in Sources */,
 				E4A9A84B2E1B599D00E0EA86 /* Professional_Table_Tennis_ScoreApp.swift in Sources */,
+				253AD9FD2F1CABE20072A582 /* SportGame.swift in Sources */,
+				253AD9FE2F1CABE20072A582 /* CameraPreviewView.swift in Sources */,
+				253AD9FF2F1CABE20072A582 /* ScoreOverlayView.swift in Sources */,
+				253ADA002F1CABE20072A582 /* VideoExportService.swift in Sources */,
+				253ADA012F1CABE20072A582 /* VideoRecorderView.swift in Sources */,
+				253ADA022F1CABE20072A582 /* FileManagementService.swift in Sources */,
+				253ADA032F1CABE20072A582 /* ScoreModels.swift in Sources */,
+				253ADA042F1CABE20072A582 /* PermissionService.swift in Sources */,
+				253ADA062F1CABE20072A582 /* ContentView.swift in Sources */,
+				253ADA072F1CABE20072A582 /* CameraService.swift in Sources */,
+				253ADA082F1CABE20072A582 /* GameResultsView.swift in Sources */,
+				253ADA092F1CABE20072A582 /* TableTennisGame.swift in Sources */,
+				253ADA0A2F1CABE20072A582 /* ScoreboardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

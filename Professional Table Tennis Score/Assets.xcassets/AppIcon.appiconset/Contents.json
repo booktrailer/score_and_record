@@ -1,6 +1,12 @@
 {
   "images" : [
     {
+      "filename" : "Untitled design (4).png",
+      "idiom" : "universal",
+      "platform" : "ios",
+      "size" : "1024x1024"
+    },
+    {
       "idiom" : "iphone",
       "scale" : "2x",
       "size" : "20x20"
@@ -81,9 +87,8 @@
       "size" : "83.5x83.5"
     },
     {
-      "filename" : "Untitled design (4).png",
-      "idiom" : "universal",
-      "platform" : "ios",
+      "idiom" : "ios-marketing",
+      "scale" : "1x",
       "size" : "1024x1024"
     }
   ],
